@@ -2029,70 +2029,28 @@
                         } catch (e) {}
                     }
 
-                    var notes = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
-
                     return {
-                        unlock: function () {
-                            if (!muted) ensure();
-                        },
+                        unlock: function () { if (!muted) ensure(); },
                         setMuted: function (m) {
                             muted = !!m;
                             if (ac && master) {
-                                try {
-                                    master.gain.setTargetAtTime(muted ? 0 : LEVEL, ac.currentTime, 0.02);
-                                } catch (e) {
-                                    master.gain.value = muted ? 0 : LEVEL;
-                                }
+                                try { master.gain.setTargetAtTime(muted ? 0 : LEVEL, ac.currentTime, 0.02); }
+                                catch (e) { master.gain.value = muted ? 0 : LEVEL; }
                             }
                         },
-                        tap: function () {
-                            tone({ freq: 940, to: 650, dur: 0.045, gain: 0.095, attack: 0.002 });
-                        },
-                        select: function () {
-                            tone({ freq: 460, to: 740, type: "triangle", dur: 0.095, gain: 0.22, attack: 0.003 });
-                            tone({ freq: 1320, to: 1040, dur: 0.085, gain: 0.085, delay: 0.014 });
-                            buzz(8);
-                        },
-                        move: function () {
-                            tone({ freq: 310, to: 610, dur: 0.095, gain: 0.11, attack: 0.003 });
-                            noise({ freq: 1700, dur: 0.075, gain: 0.08, q: 0.8 });
-                        },
+                        tap: function () { noise({ freq: 1200, dur: 0.035, gain: 0.035 }); },
+                        select: function () { noise({ freq: 850, dur: 0.065, gain: 0.07, q: 0.6 }); buzz(8); },
+                        move: function () { noise({ freq: 650, dur: 0.09, gain: 0.055, q: 0.6 }); },
                         land: function (height, matching, completed) {
-                            var pitch = notes[Math.min(notes.length - 1, height - 1)];
-                            tone({
-                                freq: pitch * 1.25,
-                                to: pitch * 0.68,
-                                type: "triangle",
-                                dur: completed ? 0.16 : 0.115,
-                                gain: completed ? 0.36 : matching ? 0.33 : 0.30,
-                                attack: 0.002,
-                                filter: 1800,
-                            });
+                            noise({ freq: 500, dur: 0.11, gain: completed ? 0.14 : 0.1, q: 0.6 });
                             buzz(completed ? [10, 30, 18] : 9);
                         },
-                        bad: function () {
-                            tone({ freq: 310, to: 205, type: "square", dur: 0.095, gain: 0.19, attack: 0.003, filter: 950 });
-                            tone({ freq: 248, to: 168, type: "triangle", dur: 0.15, gain: 0.21, delay: 0.075, filter: 1000 });
-                            buzz([16, 36, 16]);
-                        },
-                        soft: function () {
-                            tone({ freq: 600, to: 390, type: "triangle", dur: 0.1, gain: 0.14 });
-                        },
-                        hint: function () {
-                            tone({ freq: 784, dur: 0.19, gain: 0.18 });
-                            tone({ freq: 1175, dur: 0.24, gain: 0.16, delay: 0.09 });
-                        },
+                        bad: function () { noise({ freq: 400, dur: 0.1, gain: 0.08 }); buzz([16, 36, 16]); },
+                        soft: function () { noise({ freq: 700, dur: 0.07, gain: 0.05 }); },
+                        hint: function () { noise({ freq: 900, dur: 0.08, gain: 0.06 }); },
                         win: function () {
-                            tone({ freq: 550, to: 230, type: "triangle", dur: 0.19, gain: 0.23, attack: 0.003 });
-                            noise({ freq: 1850, dur: 0.12, gain: 0.11 });
-                            var melody = [523.25, 659.25, 783.99, 1046.5];
-                            for (var i = 0; i < melody.length; i++) {
-                                var delay = 0.12 + i * 0.10;
-                                tone({ freq: melody[i], type: "triangle", dur: 0.33, gain: 0.19, delay: delay, filter: 4200 });
-                                tone({ freq: melody[i] * 2, dur: 0.19, gain: 0.075, delay: delay });
-                            }
-                            tone({ freq: 523.25, dur: 0.45, gain: 0.14, delay: 0.42 });
-                            tone({ freq: 659.25, dur: 0.38, gain: 0.12, delay: 0.42 });
+                            noise({ freq: 650, dur: 0.18, gain: 0.1, q: 0.6 });
+                            noise({ freq: 650, dur: 0.18, gain: 0.08, q: 0.6, delay: 0.16 });
                             buzz([12, 40, 18, 40, 28]);
                         },
                     };
