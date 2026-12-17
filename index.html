@@ -1,0 +1,3901 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+        <meta name="theme-color" id="themeColor" content="#eef2ff" />
+        <meta name="color-scheme" content="light dark" />
+        <title>Jelly Sort · 果冻套柱</title>
+        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='4' width='14' height='24' rx='7' fill='%23cfe0ff'/%3E%3Ccircle cx='16' cy='19' r='4.5' fill='%23ff8a8a'/%3E%3Ccircle cx='16' cy='12' r='4' fill='%235ed6a8'/%3E%3C/svg%3E" />
+        <script>
+            (function () {
+                var pref = "system";
+                try {
+                    var saved = JSON.parse(localStorage.getItem("jellySort.save.v1") || "null");
+                    if (saved && (saved.theme === "light" || saved.theme === "dark" || saved.theme === "system")) pref = saved.theme;
+                } catch (e) {}
+                var dark = pref === "dark" || (pref === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+                var root = document.documentElement;
+                root.setAttribute("data-theme", dark ? "dark" : "light");
+                root.style.colorScheme = dark ? "dark" : "light";
+                var meta = document.getElementById("themeColor");
+                if (meta) meta.setAttribute("content", dark ? "#0b1020" : "#eef2ff");
+            })();
+        </script>
+        <style>
+            :root {
+                --ink: #2b3042;
+                --ink-2: #69708c;
+                --ink-3: #9aa1b8;
+                --card: rgba(255, 255, 255, 0.74);
+                --line: rgba(255, 255, 255, 0.9);
+                --shadow: 0 12px 34px rgba(105, 116, 180, 0.14);
+                --shadow-soft: 0 6px 18px rgba(105, 116, 180, 0.1);
+                --accent: #7c8cff;
+                --focus: #7c8cff;
+                --radius: 22px;
+                --tint: #5ed6a8;
+                --icon-bg: rgba(255, 255, 255, 0.75);
+                --icon-border: rgba(255, 255, 255, 0.95);
+                --icon-active: #fff;
+                --tag-bg: rgba(255, 255, 255, 0.9);
+                --ghost-bg: rgba(255, 255, 255, 0.5);
+                --field-bg: #fff;
+                --field-border: rgba(228, 232, 250, 0.95);
+                --sheet-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(250, 251, 255, 0.99));
+                --sheet-shadow: 0 -18px 50px rgba(80, 88, 140, 0.22);
+                --level-bg: linear-gradient(180deg, #fff, #f3f5ff);
+                --level-border: rgba(225, 229, 250, 0.95);
+                --level-locked-bg: rgba(238, 240, 250, 0.75);
+                --level-locked-ink: #b7bccf;
+                --casual-bg: linear-gradient(180deg, rgba(244, 246, 255, 0.95), rgba(250, 250, 255, 0.95));
+                --casual-border: rgba(228, 232, 250, 0.9);
+                --result-stat-bg: rgba(244, 246, 255, 0.95);
+                --toast-bg: rgba(44, 49, 69, 0.86);
+                --toast-ink: #fff;
+                --cols: 4;
+                --tw: 64px;
+                --th: 270px;
+                --jw: 54px;
+                --jh: 41px;
+                --stride: 34px;
+                --base: 10px;
+                --gapx: 9px;
+                --gapy: 16px;
+            }
+            html[data-theme="dark"] {
+                --ink: #eef2ff;
+                --ink-2: #b7c0df;
+                --ink-3: #8a93b3;
+                --card: rgba(20, 27, 48, 0.78);
+                --line: rgba(255, 255, 255, 0.1);
+                --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+                --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.3);
+                --accent: #8fa0ff;
+                --focus: #9aa8ff;
+                --icon-bg: rgba(255, 255, 255, 0.06);
+                --icon-border: rgba(255, 255, 255, 0.1);
+                --icon-active: rgba(255, 255, 255, 0.14);
+                --tag-bg: rgba(255, 255, 255, 0.08);
+                --ghost-bg: rgba(255, 255, 255, 0.06);
+                --field-bg: rgba(255, 255, 255, 0.06);
+                --field-border: rgba(255, 255, 255, 0.1);
+                --sheet-bg: linear-gradient(180deg, #151c32, #10162a);
+                --sheet-shadow: 0 -18px 50px rgba(0, 0, 0, 0.55);
+                --level-bg: linear-gradient(180deg, #1c2542, #161d36);
+                --level-border: rgba(255, 255, 255, 0.1);
+                --level-locked-bg: rgba(17, 22, 40, 0.85);
+                --level-locked-ink: #5d6685;
+                --casual-bg: linear-gradient(180deg, rgba(21, 28, 50, 0.95), rgba(16, 22, 40, 0.96));
+                --casual-border: rgba(255, 255, 255, 0.08);
+                --result-stat-bg: rgba(20, 27, 48, 0.9);
+                --toast-bg: rgba(30, 38, 62, 0.96);
+                --toast-ink: #eef2ff;
+            }
+            * {
+                box-sizing: border-box;
+                -webkit-tap-highlight-color: transparent;
+            }
+            html,
+            body {
+                height: 100%;
+            }
+            body {
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+                color: var(--ink);
+                background:
+                    radial-gradient(1100px 760px at 6% -12%, #e6ecff 0%, rgba(230, 236, 255, 0) 56%),
+                    radial-gradient(880px 680px at 104% 2%, #f4e9ff 0%, rgba(244, 233, 255, 0) 56%),
+                    radial-gradient(900px 700px at 50% 118%, #e2f5ff 0%, rgba(226, 245, 255, 0) 62%),
+                    linear-gradient(158deg, #eef2ff 0%, #f7f0ff 52%, #e9f7ff 100%);
+                overflow: hidden;
+                overscroll-behavior: none;
+                user-select: none;
+                -webkit-user-select: none;
+                -webkit-touch-callout: none;
+                transition: color 0.26s ease;
+            }
+            html[data-theme="dark"] body {
+                background:
+                    radial-gradient(1100px 760px at 6% -12%, #1b2450 0%, rgba(27, 36, 80, 0) 56%),
+                    radial-gradient(880px 680px at 104% 2%, #2b1e46 0%, rgba(43, 30, 70, 0) 56%),
+                    radial-gradient(900px 700px at 50% 118%, #0d2b36 0%, rgba(13, 43, 54, 0) 62%),
+                    linear-gradient(158deg, #0a0e1a 0%, #111326 52%, #08151d 100%);
+            }
+            body::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                background:
+                    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.55), transparent 38%),
+                    radial-gradient(circle at 82% 80%, rgba(255, 255, 255, 0.42), transparent 42%);
+                opacity: 0.85;
+                transition: opacity 0.26s ease;
+            }
+            html[data-theme="dark"] body::before {
+                background:
+                    radial-gradient(circle at 18% 22%, rgba(104, 124, 255, 0.18), transparent 40%),
+                    radial-gradient(circle at 82% 80%, rgba(84, 210, 216, 0.1), transparent 44%);
+                opacity: 1;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                border: 0;
+                background: none;
+                cursor: pointer;
+            }
+            button:focus-visible {
+                outline: 2px solid var(--focus);
+                outline-offset: 2px;
+            }
+            .hudTools {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex: 0 0 auto;
+            }
+            .app {
+                position: relative;
+                height: 100vh;
+                height: 100dvh;
+                max-width: 1120px;
+                margin: 0 auto;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                padding: calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
+            }
+
+            /* ---------- header ---------- */
+            .hud {
+                flex: 0 0 auto;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .hudTop {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 8px 8px 8px 10px;
+                border-radius: var(--radius);
+                background: var(--card);
+                border: 1px solid var(--line);
+                box-shadow: var(--shadow);
+                transition:
+                    background-color 0.26s ease,
+                    border-color 0.26s ease,
+                    box-shadow 0.26s ease;
+            }
+            .iconBtn {
+                flex: 0 0 auto;
+                width: 38px;
+                height: 38px;
+                display: grid;
+                place-items: center;
+                border-radius: 13px;
+                background: var(--icon-bg);
+                border: 1px solid var(--icon-border);
+                box-shadow: 0 4px 12px rgba(110, 120, 180, 0.12);
+                color: var(--ink-2);
+                transition:
+                    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+                    background 0.16s,
+                    box-shadow 0.16s;
+            }
+            .iconBtn:active {
+                transform: scale(0.88);
+                background: var(--icon-active);
+                box-shadow: inset 0 2px 7px rgba(20, 26, 52, 0.16);
+            }
+            .iconBtn svg {
+                width: 19px;
+                height: 19px;
+                display: block;
+            }
+            @media (hover: hover) {
+                .iconBtn:hover {
+                    transform: translateY(-1px);
+                    box-shadow: 0 7px 16px rgba(90, 100, 170, 0.18);
+                }
+            }
+            .hudTitle {
+                flex: 1 1 auto;
+                min-width: 0;
+                text-align: center;
+            }
+            .hudTitle__main {
+                font-size: 16px;
+                font-weight: 650;
+                letter-spacing: 0.2px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                white-space: nowrap;
+            }
+            .hudTitle__main b {
+                font-weight: 750;
+                font-variant-numeric: tabular-nums;
+                font-size: 17px;
+            }
+            .hudTitle__sub {
+                margin-top: 2px;
+                font-size: 11.5px;
+                color: var(--ink-3);
+                letter-spacing: 0.3px;
+            }
+            .tag {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 2px 9px 2px 8px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 650;
+                letter-spacing: 0.3px;
+                color: var(--ink-2);
+                background: var(--tag-bg);
+                box-shadow:
+                    inset 0 0 0 1px rgba(120, 130, 180, 0.1),
+                    0 2px 6px rgba(110, 120, 180, 0.08);
+                transition:
+                    background-color 0.26s ease,
+                    color 0.26s ease;
+            }
+            .tag::before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--tint);
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+            }
+            html[data-theme="dark"] .tag::before {
+                box-shadow:
+                    0 0 0 2px rgba(10, 14, 26, 0.8),
+                    0 0 8px var(--tint);
+            }
+            .stats {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+            .stat {
+                padding: 7px 5px 6px;
+                border-radius: 16px;
+                background: var(--card);
+                border: 1px solid var(--line);
+                box-shadow: var(--shadow-soft);
+                text-align: center;
+                transition:
+                    background-color 0.26s ease,
+                    border-color 0.26s ease,
+                    box-shadow 0.26s ease;
+            }
+            .stat b {
+                display: block;
+                font-size: 16px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                letter-spacing: 0.2px;
+                line-height: 1.15;
+            }
+            .stat span {
+                display: block;
+                margin-top: 1px;
+                font-size: 10.5px;
+                color: var(--ink-3);
+                letter-spacing: 0.5px;
+            }
+            .stat--best b {
+                font-size: 12.5px;
+                letter-spacing: 0;
+                line-height: 1.35;
+            }
+
+            /* ---------- board ---------- */
+            .board {
+                position: relative;
+                flex: 1 1 auto;
+                min-height: 0;
+                touch-action: none;
+            }
+            .stage {
+                position: absolute;
+                inset: 0;
+                border-radius: 32px;
+                pointer-events: none;
+                z-index: 0;
+                display: none;
+            }
+            html[data-theme="dark"] .stage {
+                display: block;
+                background:
+                    radial-gradient(ellipse at 50% 42%, rgba(120, 140, 255, 0.17), rgba(120, 140, 255, 0) 64%),
+                    linear-gradient(180deg, rgba(20, 28, 54, 0.6), rgba(10, 15, 30, 0.22));
+                border: 1px solid rgba(255, 255, 255, 0.07);
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                    0 30px 80px -40px rgba(0, 0, 0, 0.95),
+                    0 0 60px rgba(90, 110, 255, 0.06);
+            }
+            .layer {
+                position: absolute;
+                inset: 0;
+                z-index: 1;
+                display: grid;
+                grid-template-columns: repeat(var(--cols), var(--tw));
+                grid-auto-rows: var(--th);
+                gap: var(--gapy) var(--gapx);
+                justify-content: center;
+                align-content: center;
+                pointer-events: none;
+            }
+            .tube {
+                position: relative;
+                width: var(--tw);
+                height: var(--th);
+                border-radius: 15px 15px 30px 30px / 13px 13px 34px 34px;
+                background: linear-gradient(
+                    101deg,
+                    rgba(255, 255, 255, 0.6) 0%,
+                    rgba(255, 255, 255, 0.22) 13%,
+                    rgba(226, 236, 255, 0.13) 44%,
+                    rgba(255, 255, 255, 0.15) 66%,
+                    rgba(255, 255, 255, 0.28) 86%,
+                    rgba(255, 255, 255, 0.6) 100%
+                );
+                border: 1px solid rgba(255, 255, 255, 0.78);
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    0 16px 26px -16px rgba(104, 116, 180, 0.55),
+                    0 4px 10px -6px rgba(104, 116, 180, 0.28);
+                transition: box-shadow 0.25s ease;
+            }
+            html[data-theme="dark"] .tube {
+                background: linear-gradient(
+                    101deg,
+                    rgba(255, 255, 255, 0.17) 0%,
+                    rgba(255, 255, 255, 0.05) 13%,
+                    rgba(140, 160, 230, 0.06) 44%,
+                    rgba(255, 255, 255, 0.04) 66%,
+                    rgba(255, 255, 255, 0.09) 86%,
+                    rgba(255, 255, 255, 0.19) 100%
+                );
+                border-color: rgba(255, 255, 255, 0.2);
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                    0 18px 34px -18px rgba(0, 0, 0, 0.9),
+                    0 0 24px rgba(110, 130, 255, 0.1);
+            }
+            .tube::before {
+                content: "";
+                position: absolute;
+                left: -1px;
+                right: -1px;
+                top: -1px;
+                height: 9px;
+                border-radius: 15px 15px 8px 8px;
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
+                box-shadow: inset 0 -2px 3px rgba(160, 172, 225, 0.25);
+            }
+            html[data-theme="dark"] .tube::before {
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06));
+                box-shadow: inset 0 -2px 3px rgba(255, 255, 255, 0.12);
+            }
+            .tube::after {
+                content: "";
+                position: absolute;
+                left: 2px;
+                right: 2px;
+                bottom: 2px;
+                height: var(--base);
+                border-radius: 0 0 28px 28px / 0 0 30px 30px;
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(196, 207, 240, 0.62));
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+                    inset 0 -2px 6px rgba(150, 163, 215, 0.28);
+            }
+            html[data-theme="dark"] .tube::after {
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(90, 110, 180, 0.24));
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                    inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+            }
+            .tube.is-selected {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    0 0 0 2px rgba(124, 140, 255, 0.48),
+                    0 0 30px 3px rgba(124, 140, 255, 0.24),
+                    0 16px 26px -16px rgba(104, 116, 180, 0.55);
+            }
+            html[data-theme="dark"] .tube.is-selected {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                    0 0 0 2px rgba(143, 160, 255, 0.72),
+                    0 0 34px 4px rgba(110, 130, 255, 0.36),
+                    0 18px 34px -18px rgba(0, 0, 0, 0.9);
+            }
+            .tube.is-pressed {
+                filter: brightness(1.06);
+            }
+            .tube.is-target {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    0 0 0 3px rgba(124, 140, 255, 0.58),
+                    0 0 34px 5px rgba(124, 140, 255, 0.34),
+                    0 16px 26px -16px rgba(104, 116, 180, 0.55);
+                animation: none;
+            }
+            html[data-theme="dark"] .tube.is-target {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                    0 0 0 3px rgba(143, 160, 255, 0.85),
+                    0 0 40px 7px rgba(110, 130, 255, 0.46),
+                    0 18px 34px -18px rgba(0, 0, 0, 0.9);
+            }
+            .tube.is-invalid {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    0 0 0 3px rgba(255, 86, 116, 0.72),
+                    0 0 32px 5px rgba(255, 86, 116, 0.38),
+                    0 16px 26px -16px rgba(104, 116, 180, 0.55);
+                animation: invalidPulse 0.34s ease-out;
+            }
+            .tube.is-hint {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    0 0 0 4px rgba(75, 103, 255, 0.72),
+                    0 0 22px 3px rgba(85, 113, 255, 0.28),
+                    0 16px 26px -16px rgba(104, 116, 180, 0.55);
+                animation: none;
+                filter: none;
+            }
+            @keyframes hintRing {
+                0%,
+                100% {
+                    filter: brightness(1);
+                }
+                50% {
+                    filter: brightness(1.18);
+                }
+            }
+            @keyframes targetPulse {
+                from {
+                    filter: brightness(1);
+                }
+                to {
+                    filter: brightness(1.1);
+                }
+            }
+            @keyframes invalidPulse {
+                0% {
+                    filter: brightness(1.18);
+                }
+                100% {
+                    filter: brightness(1);
+                }
+            }
+            .tubeFront {
+                position: relative;
+                width: var(--tw);
+                height: var(--th);
+                border-radius: 15px 15px 30px 30px / 13px 13px 34px 34px;
+                background:
+                    linear-gradient(
+                        101deg,
+                        rgba(255, 255, 255, 0.22) 0%,
+                        rgba(255, 255, 255, 0.07) 7%,
+                        rgba(255, 255, 255, 0) 13%,
+                        rgba(255, 255, 255, 0) 87%,
+                        rgba(255, 255, 255, 0.08) 93%,
+                        rgba(255, 255, 255, 0.24) 100%
+                    ),
+                    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 9%),
+                    linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 4.5%);
+                box-shadow:
+                    inset 2px 0 6px -2px rgba(255, 255, 255, 0.52),
+                    inset -2px 0 6px -2px rgba(255, 255, 255, 0.38),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+                pointer-events: none;
+            }
+            .tubeFront::after {
+                content: "";
+                position: absolute;
+                left: 12%;
+                top: 9%;
+                width: 7%;
+                height: 36%;
+                border-radius: 999px;
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0));
+            }
+            html[data-theme="dark"] .tubeFront {
+                background:
+                    linear-gradient(
+                        101deg,
+                        rgba(255, 255, 255, 0.16) 0%,
+                        rgba(255, 255, 255, 0.05) 7%,
+                        rgba(255, 255, 255, 0) 13%,
+                        rgba(255, 255, 255, 0) 87%,
+                        rgba(255, 255, 255, 0.06) 93%,
+                        rgba(255, 255, 255, 0.18) 100%
+                    ),
+                    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 9%),
+                    linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 4.5%);
+                box-shadow:
+                    inset 2px 0 6px -2px rgba(255, 255, 255, 0.28),
+                    inset -2px 0 6px -2px rgba(255, 255, 255, 0.14),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+            }
+            html[data-theme="dark"] .tubeFront::after {
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0));
+            }
+            .jellies {
+                position: absolute;
+                inset: 0;
+                z-index: 2;
+                pointer-events: none;
+            }
+            #frontLayer {
+                z-index: 3;
+            }
+
+            /* ---------- jelly ---------- */
+            .jelly {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: var(--jw);
+                height: var(--jh);
+                transition: transform 0.17s cubic-bezier(0.2, 0.75, 0.25, 1);
+            }
+            #jellyLayer.is-positioning .jelly {
+                transition: none;
+            }
+            .jelly__body {
+                width: 100%;
+                height: 100%;
+                position: relative;
+                border-radius: 38% 38% 34% 34% / 30% 30% 27% 27%;
+                background: linear-gradient(115deg, var(--j-light) 0%, var(--j-base) 55%, var(--j-deep) 100%);
+                box-shadow:
+                    inset 0 5px 7px rgba(255, 255, 255, 0.66),
+                    inset 0 -5px 7px rgba(52, 33, 74, 0.2),
+                    0 3px 3px rgba(78, 61, 107, 0.1);
+                transform-origin: 50% 88%;
+            }
+            .jelly__body::after {
+                content: "";
+                position: absolute;
+                right: 10%;
+                bottom: 12%;
+                width: 17%;
+                height: 45%;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.3);
+            }
+            html[data-theme="dark"] .jelly__body {
+                box-shadow:
+                    inset 0 5px 7px rgba(255, 255, 255, 0.58),
+                    inset 0 -5px 7px rgba(20, 14, 32, 0.3),
+                    0 3px 4px rgba(0, 0, 0, 0.28);
+            }
+            .jelly.is-sel .jelly__body {
+                box-shadow:
+                    inset 0 -3px 5px rgba(60, 50, 110, 0.14),
+                    inset 0 3px 5px rgba(255, 255, 255, 0.65),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+                    0 14px 24px -7px rgba(90, 100, 165, 0.62),
+                    0 0 0 2px rgba(255, 255, 255, 0.5),
+                    0 0 22px -2px var(--j-base);
+                animation: jellyWobble 0.78s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+            }
+            html[data-theme="dark"] .jelly.is-sel .jelly__body {
+                box-shadow:
+                    inset 0 -3px 5px rgba(0, 0, 0, 0.26),
+                    inset 0 3px 5px rgba(255, 255, 255, 0.52),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+                    0 16px 28px -7px rgba(0, 0, 0, 0.75),
+                    0 0 0 2px rgba(255, 255, 255, 0.32),
+                    0 0 26px -1px var(--j-base);
+            }
+            .jelly.is-drag {
+                transition: none;
+            }
+            .jelly.is-hint .jelly__body {
+                animation: hintPulse 0.9s ease-in-out 2;
+            }
+            body.jelly-shake .jelly.is-sel .jelly__body {
+                animation: jellyShake 0.4s ease-in-out;
+            }
+            .jelly__body.is-land {
+                animation: jellyLand 0.24s cubic-bezier(0.2, 0.75, 0.25, 1);
+            }
+            .jelly__body.is-spawn {
+                animation: jellySpawn 0.38s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+            }
+            .jelly__body.is-shatter {
+                animation: jellyShatter 0.3s cubic-bezier(0.3, 0.08, 0.62, 1) both;
+            }
+            .shard {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: var(--sw, 9px);
+                height: var(--sh, 9px);
+                border-radius: 2px 5px 2px 4px;
+                clip-path: polygon(4% 18%, 100% 0%, 86% 100%, 0% 82%);
+                background: linear-gradient(145deg, var(--sc-light, #fff), var(--sc-base, #7c8cff), var(--sc-deep, #4455cc));
+                opacity: 0.95;
+                pointer-events: none;
+                z-index: 35;
+                animation: shardFly 0.34s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+            }
+            @keyframes jellySpawn {
+                0% {
+                    opacity: 0;
+                    transform: scale(0.18, 0.18);
+                    filter: brightness(1.45);
+                }
+                42% {
+                    opacity: 1;
+                    transform: scale(1.06, 0.94);
+                    filter: brightness(1.12);
+                }
+                72% {
+                    transform: scale(0.98, 1.03);
+                }
+                100% {
+                    opacity: 1;
+                    transform: scale(1, 1);
+                    filter: brightness(1);
+                }
+            }
+            @keyframes jellyShatter {
+                0% {
+                    opacity: 1;
+                    transform: scale(1, 1);
+                }
+                14% {
+                    opacity: 1;
+                    transform: scale(1.08, 0.92);
+                }
+                48% {
+                    opacity: 0.5;
+                    transform: scale(1.16, 1.02) rotate(var(--shatter-rot, 8deg));
+                }
+                100% {
+                    opacity: 0;
+                    transform: scale(1.28, 1.14) rotate(var(--shatter-rot, 8deg));
+                }
+            }
+            @keyframes shardFly {
+                0% {
+                    opacity: 0.95;
+                    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+                }
+                100% {
+                    opacity: 0;
+                    transform: translate3d(var(--dx, 0), var(--dy, 30px), 0) rotate(var(--rot, 120deg)) scale(0.12);
+                }
+            }
+            .landRipple {
+                position: absolute;
+                left: 0;
+                top: 0;
+                z-index: 60;
+                width: var(--rw, 30px);
+                height: var(--rh, 14px);
+                border: 2px solid rgba(255, 255, 255, 0.88);
+                border-radius: 50%;
+                pointer-events: none;
+                opacity: 0;
+                transform: translate3d(var(--rx, 0), var(--ry, 0), 0) scale(0.55);
+                animation: landRipple 0.32s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+            }
+            @keyframes landRipple {
+                0% {
+                    opacity: 0.88;
+                    transform: translate3d(var(--rx, 0), var(--ry, 0), 0) scale(0.55);
+                }
+                100% {
+                    opacity: 0;
+                    transform: translate3d(var(--rx, 0), var(--ry, 0), 0) scale(1.35);
+                }
+            }
+
+            @keyframes jellyWobble {
+                0% {
+                    transform: scale(1.03, 1.05) rotate(0deg);
+                }
+                28% {
+                    transform: scale(0.98, 1.06) rotate(-1.4deg);
+                }
+                56% {
+                    transform: scale(1.04, 1.01) rotate(1.1deg);
+                }
+                78% {
+                    transform: scale(0.99, 1.03) rotate(-0.5deg);
+                }
+                100% {
+                    transform: scale(1, 1) rotate(0deg);
+                }
+            }
+            @keyframes jellyLand {
+                0% {
+                    transform: scale(1.08, 0.92);
+                }
+                38% {
+                    transform: scale(0.97, 1.05);
+                }
+                72% {
+                    transform: scale(1.02, 0.99);
+                }
+                100% {
+                    transform: scale(1, 1);
+                }
+            }
+            @keyframes jellyShake {
+                0%,
+                100% {
+                    transform: translateX(0) rotate(0);
+                }
+                18% {
+                    transform: translateX(-5px) rotate(-3deg);
+                }
+                40% {
+                    transform: translateX(4px) rotate(2.5deg);
+                }
+                64% {
+                    transform: translateX(-2px) rotate(-1.2deg);
+                }
+            }
+            @keyframes hintPulse {
+                0%,
+                100% {
+                    transform: scale(1);
+                    filter: brightness(1.06);
+                }
+                50% {
+                    transform: scale(1.05, 1.07);
+                    filter: brightness(1.2);
+                }
+            }
+
+            /* ---------- actions ---------- */
+            .actions {
+                flex: 0 0 auto;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+            }
+            .btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                height: 46px;
+                border-radius: 16px;
+                font-size: 13.5px;
+                font-weight: 650;
+                letter-spacing: 0.3px;
+                color: var(--ink-2);
+                background: var(--card);
+                border: 1px solid var(--line);
+                box-shadow: var(--shadow-soft);
+                transition:
+                    transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+                    opacity 0.2s,
+                    background-color 0.26s,
+                    border-color 0.26s,
+                    box-shadow 0.2s;
+            }
+            .btn svg {
+                width: 17px;
+                height: 17px;
+            }
+            .btn:active {
+                transform: scale(0.94);
+                box-shadow:
+                    inset 0 2px 8px rgba(30, 38, 70, 0.14),
+                    var(--shadow-soft);
+            }
+            .btn[disabled] {
+                opacity: 0.36;
+                pointer-events: none;
+            }
+            .btn--primary {
+                color: #fff;
+                background: linear-gradient(180deg, #8b99ff, #6c7bf0);
+                border-color: rgba(255, 255, 255, 0.5);
+                box-shadow:
+                    0 10px 20px -10px rgba(96, 112, 235, 0.9),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+            }
+            html[data-theme="dark"] .btn--primary {
+                border-color: rgba(255, 255, 255, 0.18);
+                box-shadow:
+                    0 10px 24px -10px rgba(74, 92, 235, 0.85),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+            }
+            .btn--ghost {
+                background: var(--ghost-bg);
+            }
+            @media (hover: hover) {
+                .btn:hover:not([disabled]) {
+                    transform: translateY(-1px);
+                    box-shadow:
+                        0 9px 20px -12px rgba(88, 100, 170, 0.55),
+                        var(--shadow-soft);
+                }
+                .lvlBtn:hover:not(.is-locked) {
+                    transform: translateY(-1px);
+                }
+                .stepBtn:hover:not([disabled]) {
+                    transform: translateY(-1px);
+                }
+            }
+            .btn:active:not([disabled]) {
+                transform: scale(0.94);
+            }
+            .iconBtn:active {
+                transform: scale(0.88);
+            }
+            .lvlBtn:active {
+                transform: scale(0.92);
+            }
+            .stepBtn:active {
+                transform: scale(0.92);
+            }
+
+            /* ---------- sheets ---------- */
+            .sheet {
+                position: fixed;
+                inset: 0;
+                z-index: 40;
+                display: flex;
+                align-items: flex-end;
+                justify-content: center;
+            }
+            .sheet[hidden] {
+                display: none;
+            }
+            .sheet__backdrop {
+                position: absolute;
+                inset: 0;
+                background: rgba(56, 62, 96, 0.3);
+                animation: fadeIn 0.22s ease both;
+            }
+            html[data-theme="dark"] .sheet__backdrop {
+                background: rgba(2, 5, 14, 0.62);
+            }
+            .sheet__panel {
+                position: relative;
+                width: min(560px, 100%);
+                max-height: 88vh;
+                overflow: auto;
+                padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+                border-radius: 26px 26px 0 0;
+                background: var(--sheet-bg);
+                box-shadow: var(--sheet-shadow);
+                animation: sheetUp 0.3s cubic-bezier(0.22, 1.05, 0.36, 1) both;
+                transition:
+                    background-color 0.26s ease,
+                    box-shadow 0.26s ease;
+            }
+            @media (min-width: 720px) {
+                .sheet {
+                    align-items: center;
+                }
+                .sheet__panel {
+                    border-radius: 26px;
+                    animation: popIn 0.26s cubic-bezier(0.22, 1.05, 0.36, 1) both;
+                }
+            }
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+            @keyframes sheetUp {
+                from {
+                    transform: translateY(28px);
+                    opacity: 0.6;
+                }
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+            @keyframes popIn {
+                from {
+                    transform: scale(0.94);
+                    opacity: 0;
+                }
+                to {
+                    transform: scale(1);
+                    opacity: 1;
+                }
+            }
+            .sheet__head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 12px;
+            }
+            .sheet__head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
+            }
+            .muted {
+                color: var(--ink-3);
+                font-weight: 500;
+                font-size: 12px;
+            }
+            .endlessBtn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                margin-top: 8px;
+                height: 40px;
+                border-radius: 14px;
+                background: var(--level-bg);
+                border: 1px solid rgba(124, 140, 255, 0.28);
+                color: #5b69d8;
+                font-size: 12.5px;
+                font-weight: 700;
+                letter-spacing: 0.2px;
+                box-shadow: 0 4px 12px rgba(110, 120, 180, 0.08);
+                transition:
+                    transform 0.14s,
+                    background-color 0.26s,
+                    border-color 0.26s,
+                    box-shadow 0.26s;
+            }
+            html[data-theme="dark"] .endlessBtn {
+                background: linear-gradient(180deg, #1b2545, #141b34);
+                border-color: rgba(143, 160, 255, 0.35);
+                color: #aebaff;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+            }
+            .endlessBtn[hidden] {
+                display: none;
+            }
+            .endlessBtn:active {
+                transform: scale(0.97);
+            }
+
+            .levelGrid {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 8px;
+            }
+            @media (min-width: 520px) {
+                .levelGrid {
+                    grid-template-columns: repeat(6, 1fr);
+                }
+            }
+            .lvlBtn {
+                position: relative;
+                aspect-ratio: 1/1;
+                border-radius: 15px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 1px;
+                background: var(--level-bg);
+                border: 1px solid var(--level-border);
+                box-shadow: 0 4px 10px rgba(110, 120, 180, 0.08);
+                font-size: 15px;
+                font-weight: 700;
+                color: var(--ink);
+                transition:
+                    transform 0.14s,
+                    background-color 0.26s,
+                    border-color 0.26s,
+                    box-shadow 0.26s;
+            }
+            .lvlBtn:active {
+                transform: scale(0.92);
+            }
+            .lvlBtn i {
+                font-style: normal;
+                font-size: 9px;
+                font-weight: 600;
+                letter-spacing: 0.2px;
+                opacity: 0.66;
+            }
+            .lvlBtn.is-locked {
+                background: var(--level-locked-bg);
+                color: var(--level-locked-ink);
+                box-shadow: none;
+            }
+            .lvlBtn.is-locked i {
+                opacity: 0.45;
+            }
+            .lvlBtn.is-current {
+                box-shadow:
+                    0 0 0 2px rgba(124, 140, 255, 0.55),
+                    0 6px 14px rgba(110, 120, 180, 0.14);
+            }
+            html[data-theme="dark"] .lvlBtn {
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+            }
+            html[data-theme="dark"] .lvlBtn.is-current {
+                box-shadow:
+                    0 0 0 2px rgba(143, 160, 255, 0.72),
+                    0 6px 18px rgba(0, 0, 0, 0.32);
+            }
+            html[data-theme="dark"] .lvlBtn.is-locked {
+                box-shadow: none;
+            }
+            .lvlBtn .dot {
+                position: absolute;
+                top: 6px;
+                right: 6px;
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: #5fd1a8;
+            }
+
+            .casual {
+                margin-top: 16px;
+                padding: 13px;
+                border-radius: 20px;
+                background: var(--casual-bg);
+                border: 1px solid var(--casual-border);
+                transition:
+                    background-color 0.26s,
+                    border-color 0.26s;
+            }
+            .casual__title {
+                font-size: 13.5px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .stepper {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .stepBtn {
+                width: 38px;
+                height: 38px;
+                border-radius: 12px;
+                display: grid;
+                place-items: center;
+                font-size: 19px;
+                font-weight: 600;
+                color: var(--ink-2);
+                background: var(--field-bg);
+                border: 1px solid var(--field-border);
+                box-shadow: 0 3px 8px rgba(110, 120, 180, 0.08);
+                transition:
+                    transform 0.14s,
+                    background-color 0.26s,
+                    border-color 0.26s;
+            }
+            .stepBtn:active {
+                transform: scale(0.92);
+            }
+            .stepBtn[disabled] {
+                opacity: 0.35;
+                pointer-events: none;
+            }
+            .stepper__val {
+                min-width: 76px;
+                height: 38px;
+                border-radius: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                background: var(--field-bg);
+                border: 1px solid var(--field-border);
+                font-size: 12.5px;
+                color: var(--ink-2);
+                transition:
+                    background-color 0.26s,
+                    border-color 0.26s;
+            }
+            .stepper__val b {
+                font-size: 17px;
+                color: var(--ink);
+                font-variant-numeric: tabular-nums;
+            }
+            .stepper .btn {
+                height: 38px;
+                padding: 0 18px;
+                margin-left: auto;
+                border-radius: 12px;
+                font-size: 13px;
+            }
+
+            .resultCard {
+                text-align: center;
+                padding-top: 2px;
+            }
+            .resultEmoji {
+                font-size: 38px;
+                line-height: 1;
+            }
+            .resultCard h2 {
+                margin: 8px 0 2px;
+                font-size: 21px;
+                font-weight: 750;
+                letter-spacing: 0.4px;
+            }
+            .resultSub {
+                font-size: 12.5px;
+                color: var(--ink-3);
+            }
+            .resultStats {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+                margin: 16px 0 14px;
+            }
+            .resultStats div {
+                padding: 10px 4px;
+                border-radius: 16px;
+                background: var(--result-stat-bg);
+                border: 1px solid var(--casual-border);
+                transition:
+                    background-color 0.26s,
+                    border-color 0.26s;
+            }
+            .resultStats b {
+                display: block;
+                font-size: 17px;
+                font-variant-numeric: tabular-nums;
+            }
+            .resultStats span {
+                display: block;
+                margin-top: 2px;
+                font-size: 10.5px;
+                color: var(--ink-3);
+            }
+            .resultActions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .resultActions .btn {
+                height: 48px;
+            }
+            .recordBadge {
+                display: inline-block;
+                margin-top: 7px;
+                padding: 3px 11px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.5px;
+                color: #fff;
+                background: linear-gradient(180deg, #ffcf6b, #f2a638);
+                box-shadow: 0 6px 14px -6px rgba(242, 166, 56, 0.9);
+            }
+            .toast {
+                position: fixed;
+                left: 50%;
+                bottom: calc(24px + env(safe-area-inset-bottom));
+                transform: translate(-50%, 10px);
+                padding: 9px 16px;
+                border-radius: 999px;
+                background: var(--toast-bg);
+                color: var(--toast-ink);
+                font-size: 12.5px;
+                letter-spacing: 0.3px;
+                opacity: 0;
+                pointer-events: none;
+                z-index: 50;
+                transition:
+                    opacity 0.22s,
+                    transform 0.22s,
+                    background-color 0.26s,
+                    color 0.26s;
+            }
+            html[data-theme="dark"] .toast {
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            }
+            .toast.show {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+            #fx {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                z-index: 45;
+            }
+
+            @media (max-height: 660px) {
+                .hudTop {
+                    padding: 6px 6px 6px 8px;
+                }
+                .iconBtn {
+                    width: 34px;
+                    height: 34px;
+                }
+                .stat {
+                    padding: 5px 4px;
+                }
+                .stat b {
+                    font-size: 14px;
+                }
+                .btn {
+                    height: 42px;
+                }
+                .hudTitle__main {
+                    font-size: 15px;
+                }
+            }
+            @media (orientation: landscape) and (max-height: 520px) {
+                .app {
+                    gap: 5px;
+                    padding: calc(4px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
+                        max(10px, env(safe-area-inset-left));
+                }
+                .hud {
+                    gap: 4px;
+                }
+                .hudTop {
+                    padding: 2px 6px;
+                    border-radius: 15px;
+                    gap: 6px;
+                }
+                .iconBtn {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 10px;
+                }
+                .iconBtn svg {
+                    width: 17px;
+                    height: 17px;
+                }
+                .hudTools {
+                    gap: 5px;
+                }
+                .hudTitle__main {
+                    font-size: 14px;
+                    gap: 4px;
+                }
+                .hudTitle__main b {
+                    font-size: 15px;
+                }
+                .hudTitle__sub {
+                    font-size: 10px;
+                    margin-top: 0;
+                    letter-spacing: 0.2px;
+                }
+                .tag {
+                    font-size: 9.5px;
+                    padding: 1px 7px 1px 6px;
+                }
+                .tag::before {
+                    width: 5px;
+                    height: 5px;
+                }
+                .stats {
+                    gap: 5px;
+                }
+                .stat {
+                    padding: 2px 3px 1px;
+                    border-radius: 10px;
+                }
+                .stat b {
+                    font-size: 11.5px;
+                    line-height: 1.1;
+                }
+                .stat span {
+                    font-size: 8px;
+                    margin-top: 0;
+                    letter-spacing: 0.2px;
+                }
+                .stat--best b {
+                    font-size: 10.5px;
+                }
+                .actions {
+                    gap: 6px;
+                }
+                .btn {
+                    height: 34px;
+                    border-radius: 11px;
+                    font-size: 12px;
+                    gap: 4px;
+                }
+                .btn svg {
+                    width: 15px;
+                    height: 15px;
+                }
+                .sheet__panel {
+                    max-height: 92vh;
+                }
+                .stage {
+                    border-radius: 26px;
+                }
+            }
+            @media (orientation: landscape) and (max-height: 520px) and (max-width: 560px) {
+                .stat span {
+                    display: none;
+                }
+                .stat--best b {
+                    font-size: 11px;
+                }
+            }
+            @media (orientation: landscape) and (max-height: 520px) and (max-width: 440px) {
+                .hudTitle__sub {
+                    display: none;
+                }
+                .tag {
+                    display: none;
+                }
+            }
+            html.low-power .jelly {
+                transition: none;
+            }
+            html.low-power .jelly .jelly__body {
+                animation: none;
+                box-shadow: inset 0 2px rgba(255, 255, 255, 0.36);
+            }
+            html.low-power .jelly.is-sel .jelly__body,
+            html.low-power .jelly.is-hint .jelly__body {
+                outline: 2px solid var(--j-light);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                * {
+                    animation-duration: 0.001s !important;
+                    transition-duration: 0.001s !important;
+                }
+                .landRipple {
+                    display: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app">
+            <header class="hud">
+                <div class="hudTop">
+                    <button class="iconBtn" id="btnLevels" aria-label="选择关卡">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                            <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+                            <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+                            <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+                            <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+                        </svg>
+                    </button>
+                    <div class="hudTitle">
+                        <div class="hudTitle__main">
+                            <span id="lvlPrefix">第</span><b id="lvlNum">1</b><span id="lvlSuffix">关</span><span class="tag" id="lvlTag">初级</span>
+                        </div>
+                        <div class="hudTitle__sub" id="lvlMeta">3 色 · 30 颗果冻</div>
+                    </div>
+                    <div class="hudTools">
+                        <button class="iconBtn" id="btnSound" aria-label="音效开关">
+                            <svg
+                                id="icoSound"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 9.5h3l4-3.2v11.4l-4-3.2H4z" />
+                                <path d="M15.5 9a4 4 0 0 1 0 6" />
+                                <path d="M18 6.6a7.4 7.4 0 0 1 0 10.8" />
+                            </svg>
+                        </button>
+                        <button class="iconBtn" id="btnTheme" aria-label="切换深色模式" aria-pressed="false">
+                            <svg
+                                id="icoTheme"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="stats">
+                    <div class="stat"><b id="statMoves">0</b><span>步数</span></div>
+                    <div class="stat"><b id="statTime">00:00</b><span>用时</span></div>
+                    <div class="stat stat--best"><b id="statBest">—</b><span>最佳记录</span></div>
+                </div>
+            </header>
+
+            <main class="board" id="board">
+                <div class="stage" aria-hidden="true"></div>
+                <div class="layer" id="tubeLayer"></div>
+                <div class="jellies" id="jellyLayer"></div>
+                <div class="layer" id="frontLayer"></div>
+            </main>
+
+            <footer class="actions">
+                <button class="btn" id="btnUndo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8.5 8H15a4.5 4.5 0 0 1 0 9H9" />
+                        <path d="M11.5 4.5 8 8l3.5 3.5" />
+                    </svg>
+                    撤销
+                </button>
+                <button class="btn" id="btnHint">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9.2 16.5h5.6" />
+                        <path d="M10 19.5h4" />
+                        <path d="M12 3.2a5.6 5.6 0 0 0-3.2 10.2c.5.35.7.9.7 1.5h5c0-.6.2-1.15.7-1.5A5.6 5.6 0 0 0 12 3.2Z" />
+                    </svg>
+                    提示
+                </button>
+                <button class="btn" id="btnRestart">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+                        <path d="M19.6 4.6v4.2h-4.2" />
+                    </svg>
+                    重开
+                </button>
+                <button class="btn btn--ghost" id="btnShowcase" aria-pressed="false" aria-label="开始 AI 演示">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m9 6 10 6-10 6z" />
+                    </svg>
+                    AI 演示
+                </button>
+            </footer>
+        </div>
+
+        <div class="sheet" id="levelsSheet" hidden>
+            <div class="sheet__backdrop" data-close></div>
+            <div class="sheet__panel">
+                <div class="sheet__head">
+                    <h2>选择关卡</h2>
+                    <button class="iconBtn" data-close aria-label="关闭">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="levelGrid" id="levelGrid"></div>
+                <p class="muted" id="endlessHint" style="margin: 10px 2px 0; font-size: 11.5px">第 22 关起进入无尽专家模式，每关随机 9 色布局。</p>
+                <button class="endlessBtn" id="endlessStart" hidden></button>
+                <div class="casual">
+                    <div class="casual__title">休闲模式 <span class="muted">无限随机 · 不计最佳</span></div>
+                    <div class="stepper">
+                        <button class="stepBtn" id="casualMinus" aria-label="减少颜色">−</button>
+                        <div class="stepper__val"><b id="casualVal">3</b> 色</div>
+                        <button class="stepBtn" id="casualPlus" aria-label="增加颜色">+</button>
+                        <button class="btn btn--primary" id="casualStart">开始</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sheet" id="resultSheet" hidden>
+            <div class="sheet__backdrop"></div>
+            <div class="sheet__panel">
+                <div class="resultCard">
+                    <div class="resultEmoji">🍮</div>
+                    <h2 id="resultTitle">通关！</h2>
+                    <div class="resultSub" id="resultSub">所有果冻都回到自己的玻璃柱里了</div>
+                    <div id="recordWrap"></div>
+                    <div class="resultStats">
+                        <div><b id="rMoves">0</b><span>步数</span></div>
+                        <div><b id="rTime">00:00</b><span>用时</span></div>
+                        <div><b id="rColors">3</b><span>颜色</span></div>
+                    </div>
+                    <div class="resultActions">
+                        <button class="btn btn--ghost" id="btnResultAgain">再玩一次</button>
+                        <button class="btn btn--primary" id="btnResultNext">下一关</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+        <canvas id="fx"></canvas>
+
+        <script src="assets/jelly_sort_env.js"></script>
+        <script src="assets/jelly_sort_solver.js"></script>
+        <script src="assets/jelly_sort_generation.js"></script>
+        <script src="assets/jelly_sort_inference.js"></script>
+        <script>
+            (function () {
+                "use strict";
+
+                /* ============================================================
+   1. 核心逻辑层（纯函数，不依赖 DOM）
+   ============================================================ */
+                var generation = JellySortGeneration;
+                var CAP = generation.capacity;
+                var makeJelly = generation.makeJelly;
+                var generateTubes = generation.generateTubes;
+                var validateTubes = generation.validateTubes;
+                var generateVerified = generation.generateVerified;
+                var verifySolvable = generation.verifySolvable;
+                var solveGreedy = generation.solveGreedy;
+
+                var COLORS = [
+                    { id: "coral", name: "珊瑚红", base: "#f04452", light: "#ff9ba1", deep: "#b91f3a" },
+                    { id: "sky", name: "天空蓝", base: "#3978f6", light: "#9fc0ff", deep: "#2348b5" },
+                    { id: "mint", name: "薄荷绿", base: "#31bb78", light: "#9ae5bb", deep: "#16834e" },
+                    { id: "lemon", name: "柠檬黄", base: "#ffd45f", light: "#ffeaa8", deep: "#e0a52a" },
+                    { id: "lavender", name: "薰衣草紫", base: "#8950d8", light: "#c5a0ff", deep: "#5b2caa" },
+                    { id: "peach", name: "蜜桃橙", base: "#f07822", light: "#ffbd70", deep: "#bd4c0b" },
+                    { id: "sakura", name: "樱花粉", base: "#ed4fa6", light: "#ffaddb", deep: "#b72270" },
+                    { id: "teal", name: "青绿色", base: "#13aeb7", light: "#83e1e3", deep: "#08727d" },
+                    { id: "cocoa", name: "可可棕", base: "#a1662f", light: "#d3a06a", deep: "#6d3f16" },
+                ];
+
+                var TIERS = [
+                    { name: "初级", colors: 3, tint: "#5ed6a8" },
+                    { name: "中级", colors: 4, tint: "#66a9ff" },
+                    { name: "进阶", colors: 5, tint: "#ac8bff" },
+                    { name: "高级", colors: 6, tint: "#ffd45f" },
+                    { name: "挑战", colors: 7, tint: "#ffa271" },
+                    { name: "专家", colors: 8, tint: "#ff8a8a" },
+                    { name: "大师", colors: 9, tint: "#d89a6a" },
+                ];
+                var LEVELS_PER_TIER = 3;
+                var LEVEL_COUNT = TIERS.length * LEVELS_PER_TIER;
+
+                function levelConfig(level) {
+                    var idx = Math.max(0, (level || 1) - 1);
+                    var tier = Math.min(TIERS.length - 1, Math.floor(idx / LEVELS_PER_TIER));
+                    return {
+                        level: level,
+                        tier: tier,
+                        tierName: TIERS[tier].name,
+                        colors: TIERS[tier].colors,
+                        tint: TIERS[tier].tint,
+                    };
+                }
+
+                function topOf(tube) {
+                    return tube.length ? tube[tube.length - 1] : null;
+                }
+
+                function canMove(tubes, from, to) {
+                    var board = tubes.map(function (tube) {
+                        return tube.map(function (j) {
+                            return typeof j === "number" ? j : j.color;
+                        });
+                    });
+                    return JellySortEnv.rules.legalActions(board, CAP).some(function (a) {
+                        return a.from === from && a.to === to;
+                    });
+                }
+
+                function applyMove(tubes, from, to) {
+                    var j = tubes[from].pop();
+                    tubes[to].push(j);
+                    return j;
+                }
+
+                function isSolved(tubes, colorCount) {
+                    var board = tubes.map(function (tube) {
+                        return tube.map(function (j) {
+                            return typeof j === "number" ? j : j.color;
+                        });
+                    });
+                    return JellySortEnv.rules.isSolved(board, colorCount, CAP);
+                }
+
+                function cloneTubes(tubes) {
+                    return tubes.map(function (t) {
+                        return t.map(function (j) {
+                            return { id: j.id, color: j.color };
+                        });
+                    });
+                }
+
+                /* ---- 求解器（校验与调试用，基于颜色网格） ---- */
+                function gridOf(tubes) {
+                    return tubes.map(function (t) {
+                        return t.map(function (j) {
+                            return j.color;
+                        });
+                    });
+                }
+                function gridSolved(t) {
+                    var full = 0,
+                        empty = 0;
+                    for (var i = 0; i < t.length; i++) {
+                        var s = t[i];
+                        if (!s.length) {
+                            empty++;
+                            continue;
+                        }
+                        if (s.length !== CAP) return false;
+                        for (var k = 1; k < s.length; k++) if (s[k] !== s[0]) return false;
+                        full++;
+                    }
+                    return full > 0 && empty === 1;
+                }
+                function gridTopRun(s) {
+                    if (!s.length) return 0;
+                    var c = s[s.length - 1],
+                        n = 0;
+                    for (var i = s.length - 1; i >= 0 && s[i] === c; i--) n++;
+                    return n;
+                }
+                function gridMono(s) {
+                    if (!s.length) return false;
+                    for (var i = 1; i < s.length; i++) if (s[i] !== s[0]) return false;
+                    return true;
+                }
+                function gridHash(t) {
+                    return t
+                        .map(function (s) {
+                            return s.join(".");
+                        })
+                        .join("/");
+                }
+
+                function legalMoves(t) {
+                    var out = [];
+                    for (var i = 0; i < t.length; i++) {
+                        var s = t[i];
+                        if (!s.length) continue;
+                        if (s.length === CAP && gridMono(s)) continue;
+                        for (var j = 0; j < t.length; j++) {
+                            if (i === j || t[j].length >= CAP) continue;
+                            out.push([i, j]);
+                        }
+                    }
+                    return out;
+                }
+
+                function moveScore(t, i, j, last, rnd) {
+                    var s = t[i],
+                        d = t[j],
+                        item = s[s.length - 1];
+                    var sc = 0;
+                    if (d.length && d[d.length - 1] === item) {
+                        sc += 1000 + gridTopRun(d) * 40;
+                        if (d.length + 1 === CAP) sc += 500;
+                    } else if (!d.length) {
+                        sc += 340;
+                    } else {
+                        sc -= 300;
+                    }
+                    if (s.length === 1) sc += 260;
+                    if (gridMono(s) && s.length < CAP) sc -= 160 + s.length * 18;
+                    if (last && last[0] === j && last[1] === i) sc -= 100000;
+                    if (rnd) sc += rnd();
+                    return sc;
+                }
+
+                function findHint(tubes, colorCount, last, recent) {
+                    var t = gridOf(tubes);
+                    if (gridSolved(t)) return null;
+                    var moves = legalMoves(t);
+                    if (!moves.length) return null;
+                    var best = null,
+                        bestScore = -Infinity;
+                    for (var i = 0; i < moves.length; i++) {
+                        var m = moves[i];
+                        var item = t[m[0]].pop();
+                        t[m[1]].push(item);
+                        var after;
+                        if (gridSolved(t)) {
+                            after = 100000;
+                        } else {
+                            var next = legalMoves(t);
+                            after = 0;
+                            for (var n = 0; n < next.length; n++) {
+                                var v = moveScore(t, next[n][0], next[n][1], null);
+                                if (v > after) after = v;
+                            }
+                        }
+                        var h = recent ? gridHash(t) : "";
+                        t[m[1]].pop();
+                        t[m[0]].push(item);
+                        var source = t[m[0]],
+                            target = t[m[1]];
+                        var movedColor = source[source.length - 1];
+                        var sourceRun = gridTopRun(source),
+                            targetRun = target.length ? gridTopRun(target) : 0;
+                        var score = moveScore(t, m[0], m[1], last) + 0.35 * after;
+                        // Strongly favor combining matching colors; use an empty tube to expose
+                        // a buried color only when it creates a useful follow-up.
+                        if (target.length && target[target.length - 1] === movedColor) score += 1200 + targetRun * 80;
+                        else if (!target.length && sourceRun < source.length && after > 0) score += 180;
+                        else if (!target.length && sourceRun === source.length) score -= 240;
+                        if (last && last[0] === m[1] && last[1] === m[0]) score -= 1800;
+                        if (recent && recent[h]) score -= 1800;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            best = { from: m[0], to: m[1] };
+                        }
+                    }
+                    return best;
+                }
+
+                function serializeTubes(tubes) {
+                    return tubes.map(function (t) {
+                        return t.map(function (j) {
+                            return j.color;
+                        });
+                    });
+                }
+                function deserializeTubes(colors) {
+                    return colors.map(function (tube) {
+                        return tube.map(function (c) {
+                            return makeJelly(c);
+                        });
+                    });
+                }
+
+                /* ============================================================
+   2. DOM 与状态
+   ============================================================ */
+                var $ = function (id) {
+                    return document.getElementById(id);
+                };
+                var els = {
+                    app: document.querySelector(".app"),
+                    board: $("board"),
+                    tubeLayer: $("tubeLayer"),
+                    jellyLayer: $("jellyLayer"),
+                    frontLayer: $("frontLayer"),
+                    lvlPrefix: $("lvlPrefix"),
+                    lvlNum: $("lvlNum"),
+                    lvlSuffix: $("lvlSuffix"),
+                    lvlTag: $("lvlTag"),
+                    lvlMeta: $("lvlMeta"),
+                    statMoves: $("statMoves"),
+                    statTime: $("statTime"),
+                    statBest: $("statBest"),
+                    btnUndo: $("btnUndo"),
+                    btnHint: $("btnHint"),
+                    btnRestart: $("btnRestart"),
+                    btnShowcase: $("btnShowcase"),
+                    btnLevels: $("btnLevels"),
+                    btnSound: $("btnSound"),
+                    icoSound: $("icoSound"),
+                    btnTheme: $("btnTheme"),
+                    icoTheme: $("icoTheme"),
+                    themeColor: $("themeColor"),
+                    levelsSheet: $("levelsSheet"),
+                    levelGrid: $("levelGrid"),
+                    endlessHint: $("endlessHint"),
+                    endlessStart: $("endlessStart"),
+                    casualVal: $("casualVal"),
+                    casualMinus: $("casualMinus"),
+                    casualPlus: $("casualPlus"),
+                    casualStart: $("casualStart"),
+                    resultSheet: $("resultSheet"),
+                    resultTitle: $("resultTitle"),
+                    resultSub: $("resultSub"),
+                    rMoves: $("rMoves"),
+                    rTime: $("rTime"),
+                    rColors: $("rColors"),
+                    recordWrap: $("recordWrap"),
+                    btnResultAgain: $("btnResultAgain"),
+                    btnResultNext: $("btnResultNext"),
+                    toast: $("toast"),
+                    fx: $("fx"),
+                };
+
+                var SAVE_KEY = "jellySort.save.v1";
+                var LIFT_MAX = 18;
+                var trainingEnv = JellySortEnv.create({ colorCount: 3, capacity: CAP });
+                var uiRulesEnv = JellySortEnv.create({ colorCount: 3, capacity: CAP });
+
+                var state = {
+                    mode: "level",
+                    level: 1,
+                    casualColors: 3,
+                    colorCount: 3,
+                    tubes: [],
+                    initial: null,
+                    moves: 0,
+                    elapsedMs: 0,
+                    runStart: 0,
+                    undo: [],
+                    selected: null,
+                    lastMove: null,
+                    busy: false,
+                    spawning: false,
+                    shattering: false,
+                    solved: false,
+                    sound: true,
+                    themePref: "system",
+                    unlocked: 1,
+                    bests: {},
+                    lastWinRecord: false,
+                    hintTimer: 0,
+                    autoPlay: false,
+                    autoPlayTimer: 0,
+                    autoPlayFallback: false,
+                    autoPlayFallbackPath: null,
+                    autoController: null,
+                    autoControllerPolicy: null,
+                    aiLoading: false,
+                    universalPolicyPromise: null,
+                    demoMode: false,
+                };
+
+                var geo = { tw: 64, th: 270, jw: 54, jh: 41, stride: 34, base: 10, cols: 4, rows: 1, gapX: 9, gapY: 16 };
+                var rects = [];
+                var press = null;
+                var drag = null;
+                var spawnToken = 0,
+                    spawnTimer = 0;
+                var shatterTimers = [],
+                    winResultTimer = 0,
+                    shatterToken = 0,
+                    fxEpoch = 0;
+                var boardRect = null,
+                    dragFrame = 0,
+                    pendingPointer = null;
+
+                /* ---------- 工具 ---------- */
+                var reduceMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+                var lowPower = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 2) ||
+                    (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2);
+                document.documentElement.classList.toggle("low-power", lowPower);
+
+                function prefersReduced() {
+                    return lowPower || !!(reduceMotionQuery && reduceMotionQuery.matches);
+                }
+                function fmt(ms) {
+                    var total = Math.max(0, Math.floor(ms / 1000));
+                    var h = Math.floor(total / 3600);
+                    var m = Math.floor((total % 3600) / 60);
+                    var s = total % 60;
+                    var mm = (m < 10 ? "0" : "") + m;
+                    var ss = (s < 10 ? "0" : "") + s;
+                    return h ? h + ":" + mm + ":" + ss : mm + ":" + ss;
+                }
+                function elapsedNow() {
+                    return state.elapsedMs + (state.runStart ? Date.now() - state.runStart : 0);
+                }
+                var clockTimer = 0;
+                function updateClock() {
+                    var time = fmt(elapsedNow());
+                    if (els.statTime.textContent !== time) els.statTime.textContent = time;
+                }
+                function scheduleClock() {
+                    if (clockTimer || document.hidden || state.solved || !state.runStart) return;
+                    clockTimer = setTimeout(function () {
+                        clockTimer = 0;
+                        updateClock();
+                        scheduleClock();
+                    }, 1000 - elapsedNow() % 1000);
+                }
+                function ensureTimer() {
+                    if (!state.runStart && !state.solved) state.runStart = Date.now();
+                    scheduleClock();
+                }
+                var toastTimer = 0;
+                function toast(msg) {
+                    els.toast.textContent = msg;
+                    els.toast.classList.add("show");
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(function () {
+                        els.toast.classList.remove("show");
+                    }, 1700);
+                }
+
+                /* ---------- 音效 ---------- */
+                var sfx = (function () {
+                    var ac = null,
+                        master = null,
+                        muted = false,
+                        resumePending = false,
+                        noiseBuf = null;
+                    var LEVEL = 1;
+
+                    function ensure() {
+                        var activation = navigator.userActivation;
+                        if ((!ac || ac.state !== "running") && activation && !activation.isActive) return null;
+                        if (!ac) {
+                            var AC = window.AudioContext || window.webkitAudioContext;
+                            if (!AC) return null;
+                            try {
+                                ac = new AC();
+                                master = ac.createGain();
+                                master.gain.value = muted ? 0 : LEVEL;
+                                var comp = ac.createDynamicsCompressor();
+                                comp.threshold.value = -12;
+                                comp.knee.value = 8;
+                                comp.ratio.value = 5;
+                                comp.attack.value = 0.002;
+                                comp.release.value = 0.09;
+                                master.connect(comp);
+                                comp.connect(ac.destination);
+                            } catch (e) {
+                                ac = null;
+                                master = null;
+                                return null;
+                            }
+                        }
+                        if ((ac.state === "suspended" || ac.state === "interrupted") && !resumePending && ac.resume) {
+                            resumePending = true;
+                            function resumed() { resumePending = false; }
+                            ac.resume().then(resumed, resumed);
+                        }
+                        return ac;
+                    }
+
+                    function tone(opt) {
+                        if (muted) return;
+                        var ctx = ensure();
+                        if (!ctx) return;
+                        try {
+                            var t0 = ctx.currentTime + (opt.delay || 0);
+                            var dur = opt.dur || 0.12;
+                            var osc = ctx.createOscillator();
+                            var gain = ctx.createGain();
+                            var filter = ctx.createBiquadFilter();
+                            osc.type = opt.type || "sine";
+                            osc.frequency.setValueAtTime(opt.freq, t0);
+                            if (opt.to) osc.frequency.exponentialRampToValueAtTime(opt.to, t0 + dur * 0.9);
+                            if (opt.detune) osc.detune.setValueAtTime(opt.detune, t0);
+                            filter.type = "lowpass";
+                            filter.frequency.setValueAtTime(opt.filter || 2600, t0);
+                            filter.Q.value = opt.q == null ? 0.7 : opt.q;
+                            var peak = opt.gain == null ? 0.05 : opt.gain;
+                            gain.gain.setValueAtTime(0.0001, t0);
+                            gain.gain.exponentialRampToValueAtTime(peak, t0 + (opt.attack || 0.008));
+                            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                            osc.connect(filter);
+                            filter.connect(gain);
+                            gain.connect(master);
+                            osc.start(t0);
+                            osc.stop(t0 + dur + 0.05);
+                        } catch (e) {}
+                    }
+
+                    function noise(opt) {
+                        if (muted) return;
+                        var ctx = ensure();
+                        if (!ctx) return;
+                        try {
+                            if (!noiseBuf) {
+                                var len = Math.floor(ctx.sampleRate * 0.4);
+                                noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+                                var data = noiseBuf.getChannelData(0);
+                                for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+                            }
+                            var t0 = ctx.currentTime + (opt.delay || 0);
+                            var dur = opt.dur || 0.08;
+                            var src = ctx.createBufferSource();
+                            var gain = ctx.createGain();
+                            var filter = ctx.createBiquadFilter();
+                            src.buffer = noiseBuf;
+                            filter.type = "bandpass";
+                            filter.frequency.setValueAtTime(opt.freq || 1200, t0);
+                            filter.Q.value = opt.q == null ? 1.1 : opt.q;
+                            var peak = opt.gain == null ? 0.02 : opt.gain;
+                            gain.gain.setValueAtTime(0.0001, t0);
+                            gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.01);
+                            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                            src.connect(filter);
+                            filter.connect(gain);
+                            gain.connect(master);
+                            src.start(t0);
+                            src.stop(t0 + dur + 0.03);
+                        } catch (e) {}
+                    }
+
+                    function buzz(pattern) {
+                        if (muted || !navigator.vibrate) return;
+                        try {
+                            navigator.vibrate(pattern);
+                        } catch (e) {}
+                    }
+
+                    var notes = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+
+                    return {
+                        unlock: function () {
+                            if (!muted) ensure();
+                        },
+                        setMuted: function (m) {
+                            muted = !!m;
+                            if (ac && master) {
+                                try {
+                                    master.gain.setTargetAtTime(muted ? 0 : LEVEL, ac.currentTime, 0.02);
+                                } catch (e) {
+                                    master.gain.value = muted ? 0 : LEVEL;
+                                }
+                            }
+                        },
+                        tap: function () {
+                            tone({ freq: 940, to: 650, dur: 0.045, gain: 0.095, attack: 0.002 });
+                        },
+                        select: function () {
+                            tone({ freq: 460, to: 740, type: "triangle", dur: 0.095, gain: 0.22, attack: 0.003 });
+                            tone({ freq: 1320, to: 1040, dur: 0.085, gain: 0.085, delay: 0.014 });
+                            buzz(8);
+                        },
+                        move: function () {
+                            tone({ freq: 310, to: 610, dur: 0.095, gain: 0.11, attack: 0.003 });
+                            noise({ freq: 1700, dur: 0.075, gain: 0.08, q: 0.8 });
+                        },
+                        land: function (height, matching, completed) {
+                            var pitch = notes[Math.min(notes.length - 1, height - 1)];
+                            tone({
+                                freq: pitch * 1.25,
+                                to: pitch * 0.68,
+                                type: "triangle",
+                                dur: completed ? 0.16 : 0.115,
+                                gain: completed ? 0.36 : matching ? 0.33 : 0.30,
+                                attack: 0.002,
+                                filter: 1800,
+                            });
+                            buzz(completed ? [10, 30, 18] : 9);
+                        },
+                        bad: function () {
+                            tone({ freq: 310, to: 205, type: "square", dur: 0.095, gain: 0.19, attack: 0.003, filter: 950 });
+                            tone({ freq: 248, to: 168, type: "triangle", dur: 0.15, gain: 0.21, delay: 0.075, filter: 1000 });
+                            buzz([16, 36, 16]);
+                        },
+                        soft: function () {
+                            tone({ freq: 600, to: 390, type: "triangle", dur: 0.1, gain: 0.14 });
+                        },
+                        hint: function () {
+                            tone({ freq: 784, dur: 0.19, gain: 0.18 });
+                            tone({ freq: 1175, dur: 0.24, gain: 0.16, delay: 0.09 });
+                        },
+                        win: function () {
+                            tone({ freq: 550, to: 230, type: "triangle", dur: 0.19, gain: 0.23, attack: 0.003 });
+                            noise({ freq: 1850, dur: 0.12, gain: 0.11 });
+                            var melody = [523.25, 659.25, 783.99, 1046.5];
+                            for (var i = 0; i < melody.length; i++) {
+                                var delay = 0.12 + i * 0.10;
+                                tone({ freq: melody[i], type: "triangle", dur: 0.33, gain: 0.19, delay: delay, filter: 4200 });
+                                tone({ freq: melody[i] * 2, dur: 0.19, gain: 0.075, delay: delay });
+                            }
+                            tone({ freq: 523.25, dur: 0.45, gain: 0.14, delay: 0.42 });
+                            tone({ freq: 659.25, dur: 0.38, gain: 0.12, delay: 0.42 });
+                            buzz([12, 40, 18, 40, 28]);
+                        },
+                    };
+                })();
+
+                /* ---------- 布局 ---------- */
+                function computeGeo() {
+                    var W = els.board.clientWidth;
+                    var H = els.board.clientHeight;
+                    var n = state.tubes.length || 4;
+                    if (!W || !H) return;
+                    var landscape = W > H * 1.04;
+                    var narrow = W < 560;
+                    var gapX = narrow ? 9 : landscape ? 12 : 16;
+                    var gapY = landscape ? 8 : narrow ? 14 : 20;
+                    var minCell = narrow ? 50 : 74;
+                    var cap = narrow ? 84 : 110;
+
+                    var cols, rows, tw, twByH;
+                    if (landscape) {
+                        var best = null;
+                        for (var c = 1; c <= n; c++) {
+                            var r = Math.ceil(n / c);
+                            var maxTw = (W - gapX * (c - 1)) / c;
+                            var maxTh = (H - gapY * (r - 1)) / r;
+                            if (maxTw < 1 || maxTh < 20) continue;
+                            var cand = Math.min(maxTw, (maxTh - 26) / 8.56 / 0.6384, cap);
+                            if (cand <= 0) continue;
+                            var last = n - (r - 1) * c;
+                            var score = cand;
+                            if (r === 1) score *= 1.04;
+                            if (c > 1 && last === 1) score *= 0.9;
+                            if (!best || score > best.score) best = { cols: c, rows: r, tw: cand, score: score };
+                        }
+                        if (best) {
+                            cols = best.cols;
+                            rows = best.rows;
+                            tw = best.tw;
+                        } else {
+                            cols = n;
+                            rows = 1;
+                            tw = Math.min((W - gapX * (n - 1)) / n, cap);
+                        }
+                        var maxThL = (H - gapY * (rows - 1)) / rows;
+                        var maxTwL = (W - gapX * (cols - 1)) / cols;
+                        tw = Math.min(tw, (maxThL - 26) / 8.56 / 0.6384, maxTwL, cap);
+                        tw = Math.max(4, tw);
+                    } else {
+                        cols = n;
+                        while (cols > 1 && (W - gapX * (cols - 1)) / cols < minCell) cols--;
+                        rows = Math.ceil(n / cols);
+                        cols = Math.ceil(n / rows);
+                        rows = Math.ceil(n / cols);
+
+                        var maxTwP = (W - gapX * (cols - 1)) / cols;
+                        var maxThP = (H - gapY * (rows - 1)) / rows;
+                        twByH = (maxThP - 26) / 8.56 / 0.6384;
+                        tw = Math.min(maxTwP, twByH, cap);
+                        tw = Math.min(Math.max(tw, narrow ? 20 : 26), maxTwP, Math.max(4, twByH), cap);
+                    }
+
+                    var jw = tw * 0.84;
+                    var jh = jw * 0.76;
+                    var stride = jh * 0.84;
+                    var th = 8.56 * jh + 26;
+
+                    geo = {
+                        tw: tw,
+                        th: th,
+                        jw: jw,
+                        jh: jh,
+                        stride: stride,
+                        base: Math.max(5, Math.min(12, th * 0.035)),
+                        cols: cols,
+                        rows: rows,
+                        gapX: gapX,
+                        gapY: gapY,
+                    };
+
+                    var b = els.board.style;
+                    b.setProperty("--cols", cols);
+                    b.setProperty("--tw", tw.toFixed(2) + "px");
+                    b.setProperty("--th", th.toFixed(2) + "px");
+                    b.setProperty("--jw", jw.toFixed(2) + "px");
+                    b.setProperty("--jh", jh.toFixed(2) + "px");
+                    b.setProperty("--stride", stride.toFixed(2) + "px");
+                    b.setProperty("--base", geo.base.toFixed(2) + "px");
+                    b.setProperty("--gapx", gapX + "px");
+                    b.setProperty("--gapy", gapY + "px");
+                }
+
+                function cacheRects() {
+                    var br = els.board.getBoundingClientRect();
+                    boardRect = br;
+                    var kids = els.tubeLayer.children;
+                    rects = [];
+                    for (var i = 0; i < kids.length; i++) {
+                        var r = kids[i].getBoundingClientRect();
+                        rects.push({
+                            left: r.left - br.left,
+                            top: r.top - br.top,
+                            width: r.width,
+                            height: r.height,
+                            bottom: r.bottom - br.top,
+                        });
+                    }
+                }
+
+                function slotPos(i, k) {
+                    var r = rects[i];
+                    if (!r) return { x: 0, y: 0 };
+                    return {
+                        x: r.left + (r.width - geo.jw) / 2,
+                        y: r.bottom - geo.base - geo.jh - k * geo.stride,
+                    };
+                }
+
+                function setTransform(el, x, y) {
+                    var transform = "translate3d(" + Number(x.toFixed(2)) + "px, " + Number(y.toFixed(2)) + "px, 0px)";
+                    if (el.style.transform !== transform) el.style.transform = transform;
+                }
+
+                function positionJelly(el, tube, slot, selected) {
+                    var p = slotPos(tube, slot);
+                    var lift = selected ? Math.min(LIFT_MAX, geo.jh * 0.42) : 0;
+                    var zIndex = String(slot * 2 + (selected ? 40 : 0) + 1);
+                    if (el.style.zIndex !== zIndex) el.style.zIndex = zIndex;
+                    setTransform(el, p.x, p.y - lift);
+                }
+
+                function syncAll() {
+                    if (!lowPower) els.jellyLayer.classList.add("is-positioning");
+                    for (var i = 0; i < state.tubes.length; i++) {
+                        var tube = state.tubes[i];
+                        for (var k = 0; k < tube.length; k++) {
+                            var j = tube[k];
+                            if (j.el) positionJelly(j.el, i, k, state.selected && state.selected.id === j.id);
+                        }
+                    }
+                    if (!lowPower) {
+                        // Commit all positions in one style pass before restoring transitions.
+                        void els.jellyLayer.offsetWidth;
+                        els.jellyLayer.classList.remove("is-positioning");
+                    }
+                }
+
+                function buildBoard() {
+                    var tubes = document.createDocumentFragment();
+                    var fronts = document.createDocumentFragment();
+                    var jellies = document.createDocumentFragment();
+                    var n = state.tubes.length;
+
+                    for (var i = 0; i < n; i++) {
+                        var tube = document.createElement("div");
+                        tube.className = "tube";
+                        tube.dataset.i = i;
+                        tubes.appendChild(tube);
+                        var front = document.createElement("div");
+                        front.className = "tubeFront";
+                        fronts.appendChild(front);
+                    }
+
+                    for (var ti = 0; ti < n; ti++) {
+                        var t = state.tubes[ti];
+                        for (var k = 0; k < t.length; k++) {
+                            var j = t[k];
+                            var el = document.createElement("div");
+                            el.className = "jelly";
+                            el.dataset.id = j.id;
+                            var c = COLORS[j.color % COLORS.length];
+                            el.style.setProperty("--j-base", c.base);
+                            el.style.setProperty("--j-light", c.light);
+                            el.style.setProperty("--j-deep", c.deep);
+                            var body = document.createElement("div");
+                            body.className = "jelly__body";
+                            el.appendChild(body);
+                            jellies.appendChild(el);
+                            j.el = el;
+                        }
+                    }
+
+                    els.tubeLayer.replaceChildren(tubes);
+                    els.frontLayer.replaceChildren(fronts);
+                    els.jellyLayer.replaceChildren(jellies);
+                    layout();
+                }
+
+                function playSpawn() {
+                    spawnToken++;
+                    var token = spawnToken;
+                    clearTimeout(spawnTimer);
+                    state.spawning = false;
+                    var old = els.jellyLayer.querySelectorAll(".jelly__body.is-spawn");
+                    for (var oi = 0; oi < old.length; oi++) {
+                        old[oi].classList.remove("is-spawn");
+                        old[oi].style.animationDelay = "";
+                    }
+                    if (prefersReduced()) {
+                        updateHUD();
+                        return;
+                    }
+                    state.spawning = true;
+                    var maxDelay = 0;
+                    for (var k = 0; k < CAP; k++) {
+                        for (var ti = 0; ti < state.tubes.length; ti++) {
+                            var t = state.tubes[ti];
+                            if (k >= t.length) continue;
+                            var body = t[k].el && t[k].el.firstChild;
+                            if (!body) continue;
+                            var delay = k * 30 + ti * 5;
+                            if (delay > maxDelay) maxDelay = delay;
+                            body.style.animationDelay = delay + "ms";
+                            body.classList.remove("is-spawn");
+                            body.classList.add("is-spawn");
+                        }
+                    }
+                    spawnTimer = setTimeout(function () {
+                        if (token !== spawnToken) return;
+                        state.spawning = false;
+                        var list = els.jellyLayer.querySelectorAll(".jelly__body.is-spawn");
+                        for (var i = 0; i < list.length; i++) {
+                            list[i].classList.remove("is-spawn");
+                            list[i].style.animationDelay = "";
+                        }
+                        updateHUD();
+                    }, maxDelay + 620);
+                    updateHUD();
+                }
+
+                var layoutRaf = 0;
+                function layout() {
+                    computeGeo();
+                    cacheRects();
+                    syncAll();
+                }
+
+                function scheduleLayout() {
+                    if (layoutRaf) return;
+                    layoutRaf = requestAnimationFrame(function () {
+                        layoutRaf = 0;
+                        layout();
+                    });
+                }
+
+                /* ---------- 命中检测 ---------- */
+                function localPoint(e) {
+                    var br = els.board.getBoundingClientRect();
+                    return { x: e.clientX - br.left, y: e.clientY - br.top };
+                }
+
+                function hitTube(x, y) {
+                    var best = -1,
+                        bd = Infinity;
+                    for (var i = 0; i < rects.length; i++) {
+                        var r = rects[i];
+                        if (!r) continue;
+                        if (y < r.top - 34 || y > r.bottom + 16) continue;
+                        var cx = r.left + r.width / 2;
+                        var dx = Math.abs(x - cx);
+                        if (dx > r.width * 0.8 + 12) continue;
+                        if (dx < bd) {
+                            bd = dx;
+                            best = i;
+                        }
+                    }
+                    return best;
+                }
+
+                function tubeEl(i) {
+                    return els.tubeLayer.children[i] || null;
+                }
+
+                function setTargetHighlight(i) {
+                    if (state.targetTube === i) return;
+                    var previous = state.targetTube;
+                    state.targetTube = i;
+                    var oldEl = previous >= 0 ? tubeEl(previous) : null;
+                    var newEl = i >= 0 ? tubeEl(i) : null;
+                    if (oldEl) oldEl.classList.remove("is-target");
+                    if (newEl) newEl.classList.add("is-target");
+                }
+                function clearTargetHighlight() {
+                    setTargetHighlight(-1);
+                }
+                function clearPressedTube() {
+                    var list = els.tubeLayer.querySelectorAll(".tube.is-pressed");
+                    for (var i = 0; i < list.length; i++) list[i].classList.remove("is-pressed");
+                }
+
+                /* ---------- 选择 ---------- */
+                function clearSelection(moving) {
+                    var selected = state.selected;
+                    if (!selected) return;
+                    state.selected = null;
+                    selected.el.classList.remove("is-sel");
+                    var oldTube = tubeEl(selected.tube);
+                    if (oldTube) oldTube.classList.remove("is-selected");
+                    if (selected.el !== moving) {
+                        positionJelly(selected.el, selected.tube, state.tubes[selected.tube].length - 1, false);
+                    }
+                }
+
+                function selectTube(i) {
+                    var tube = state.tubes[i];
+                    if (!tube || !tube.length) return false;
+                    clearSelection();
+                    var j = tube[tube.length - 1];
+                    if (!j.el) return false;
+                    state.selected = { tube: i, id: j.id, el: j.el };
+                    j.el.classList.add("is-sel");
+                    var t = tubeEl(i);
+                    if (t) t.classList.add("is-selected");
+                    positionJelly(j.el, i, tube.length - 1, true);
+                    sfx.select();
+                    return true;
+                }
+
+                /* ---------- 移动动画 ---------- */
+                function flyTo(el, x0, y0, x1, y1) {
+                    if (prefersReduced()) return;
+                    return new Promise(function (resolve) {
+                        var body = el.firstChild;
+                        var dist = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+                        var arc = Math.min(150, 28 + dist * 0.32);
+                        var dur = 155 + Math.min(135, dist * 0.36);
+                        var t0 = performance.now();
+                        function frame(t) {
+                            var p = Math.min(1, (t - t0) / dur);
+                            var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+                            var x = x0 + (x1 - x0) * e;
+                            var y = y0 + (y1 - y0) * e - Math.sin(Math.PI * e) * arc;
+                            el.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+                            var s = Math.sin(Math.PI * e);
+                            body.style.transform = "scale(" + (1 - 0.07 * s).toFixed(3) + "," + (1 + 0.16 * s).toFixed(3) + ")";
+                            if (p < 1) requestAnimationFrame(frame);
+                            else {
+                                body.style.transform = "";
+                                resolve();
+                            }
+                        }
+                        requestAnimationFrame(frame);
+                    });
+                }
+
+                function playLand(el) {
+                    var body = el.firstChild;
+                    if (!body || prefersReduced()) return;
+                    body.classList.add("is-land");
+                }
+
+                function spawnRipple(tubeIndex, color) {
+                    if (prefersReduced()) return;
+                    var r = rects[tubeIndex];
+                    if (!r || !state.tubes[tubeIndex] || !state.tubes[tubeIndex].length) return;
+                    var k = state.tubes[tubeIndex].length - 1;
+                    var p = slotPos(tubeIndex, k);
+                    var c = COLORS[color % COLORS.length];
+                    var rw = geo.jw * 0.96;
+                    var rh = geo.jh * 0.46;
+                    var el = document.createElement("div");
+                    el.className = "landRipple";
+                    el.setAttribute("aria-hidden", "true");
+                    el.style.setProperty("--rx", (p.x + (geo.jw - rw) / 2).toFixed(2) + "px");
+                    el.style.setProperty("--ry", (p.y + geo.jh * 0.62 - rh / 2).toFixed(2) + "px");
+                    el.style.setProperty("--rw", rw.toFixed(2) + "px");
+                    el.style.setProperty("--rh", rh.toFixed(2) + "px");
+                    el.style.setProperty("--ring", c.base);
+                    els.jellyLayer.appendChild(el);
+                    setTimeout(function () {
+                        if (el.parentNode) el.parentNode.removeChild(el);
+                    }, 560);
+                }
+
+                async function tryMove(from, to, fromPos) {
+                    if (state.busy || state.solved || state.spawning) return;
+                    var envStep = uiRulesEnv.step({ from: from, to: to });
+                    if (!envStep.info.valid) {
+                        invalidMove(to);
+                        return;
+                    }
+
+                    var epoch = generationEpoch;
+                    state.busy = true;
+                    stopHint();
+                    ensureTimer();
+
+                    var srcTube = state.tubes[from];
+                    var j = srcTube[srcTube.length - 1];
+                    var el = j.el;
+                    var lift = state.selected && state.selected.id === j.id ? Math.min(LIFT_MAX, geo.jh * 0.42) : 0;
+                    var p0 = fromPos || slotPos(from, srcTube.length - 1);
+                    if (!fromPos && lift) p0 = { x: p0.x, y: p0.y - lift };
+
+                    clearSelection(el);
+
+                    srcTube.pop();
+                    var destination = state.tubes[to];
+                    var previous = topOf(destination);
+                    var matching = previous && previous.color === j.color;
+                    destination.push(j);
+                    state.moves++;
+                    state.undo.push([from, to]);
+                    state.lastMove = [from, to];
+
+                    var p1 = slotPos(to, state.tubes[to].length - 1);
+                    el.style.zIndex = "120";
+                    el.style.transition = "none";
+                    await flyTo(el, p0.x, p0.y, p1.x, p1.y);
+                    if (epoch !== generationEpoch) return;
+                    positionJelly(el, to, state.tubes[to].length - 1, false);
+                    el.style.transition = "";
+                    playLand(el);
+                    spawnRipple(to, j.color);
+
+                    state.busy = false;
+                    if (!envStep.terminated) {
+                        var completed = destination.length === CAP && destination.every(function (item) { return item.color === j.color; });
+                        sfx.land(destination.length, matching, completed);
+                    }
+                    updateHUD();
+                    save(false);
+
+                    if (envStep.terminated) onWin();
+                }
+
+                function invalidMove(to) {
+                    sfx.bad();
+                    document.body.classList.add("jelly-shake");
+                    setTimeout(function () {
+                        document.body.classList.remove("jelly-shake");
+                    }, 420);
+                    if (to >= 0) {
+                        var t = tubeEl(to);
+                        if (t) {
+                            t.classList.remove("is-invalid");
+                            void t.offsetWidth;
+                            t.classList.add("is-invalid");
+                            setTimeout(function () {
+                                t.classList.remove("is-invalid");
+                            }, 390);
+                        }
+                    }
+                }
+
+                /* ---------- 交互 ---------- */
+                function isSheetOpen() {
+                    return !els.levelsSheet.hidden || !els.resultSheet.hidden;
+                }
+
+                function onPointerDown(e) {
+                    sfx.unlock();
+                    if (state.autoPlay || state.busy || state.solved || state.spawning || state.shattering || isSheetOpen()) return;
+                    if (press) return;
+                    if (e.pointerType === "mouse" && e.button !== 0) return;
+                    var p = localPoint(e);
+                    var idx = hitTube(p.x, p.y);
+                    if (idx < 0) return;
+                    clearPressedTube();
+                    var te = tubeEl(idx);
+                    if (te) te.classList.add("is-pressed");
+                    press = { idx: idx, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+                    if (e.cancelable) e.preventDefault();
+                }
+
+                function startDrag(e) {
+                    var i = press.idx;
+                    if (!state.tubes[i] || !state.tubes[i].length) {
+                        press.moved = false;
+                        return;
+                    }
+                    clearSelection();
+                    if (!selectTube(i)) {
+                        press.moved = false;
+                        return;
+                    }
+                    var j = state.tubes[i][state.tubes[i].length - 1];
+                    var p = slotPos(i, state.tubes[i].length - 1);
+                    var br = els.board.getBoundingClientRect();
+                    var cx = br.left + p.x + geo.jw / 2;
+                    var cy = br.top + p.y + geo.jh / 2;
+                    drag = {
+                        from: i,
+                        el: j.el,
+                        offX: e.clientX - cx,
+                        offY: e.clientY - cy,
+                        cx: p.x,
+                        cy: p.y,
+                        lastX: p.x,
+                    };
+                    drag.el.classList.add("is-drag");
+                    drag.el.style.transition = "none";
+                    drag.el.style.zIndex = "140";
+                    updateDrag(e);
+                }
+
+                function updateDrag(e) {
+                    if (!drag) return;
+                    var br = boardRect || els.board.getBoundingClientRect();
+                    var x = e.clientX - br.left - drag.offX - geo.jw / 2;
+                    var y = e.clientY - br.top - drag.offY - geo.jh / 2;
+                    drag.cx = x;
+                    drag.cy = y;
+                    drag.el.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+                    var t = hitTube(e.clientX - br.left, e.clientY - br.top);
+                    setTargetHighlight(t >= 0 && t !== drag.from ? t : -1);
+                }
+
+                function scheduleDragUpdate(e) {
+                    pendingPointer = { clientX: e.clientX, clientY: e.clientY };
+                    if (dragFrame) return;
+                    dragFrame = requestAnimationFrame(function () {
+                        dragFrame = 0;
+                        if (drag && pendingPointer) updateDrag(pendingPointer);
+                    });
+                }
+
+                function onPointerMove(e) {
+                    if (!press) return;
+                    if (press.id !== e.pointerId) return;
+                    var dx = e.clientX - press.x;
+                    var dy = e.clientY - press.y;
+                    if (!press.moved && dx * dx + dy * dy > 36) {
+                        press.moved = true;
+                        startDrag(e);
+                    }
+                    if (press.moved && drag) {
+                        if (e.cancelable) e.preventDefault();
+                        scheduleDragUpdate(e);
+                    }
+                }
+
+                function onPointerUp(e) {
+                    clearPressedTube();
+                    if (!press) return;
+                    if (press.id !== e.pointerId) return;
+                    var wasMoved = press.moved;
+                    var idx = press.idx;
+                    press = null;
+
+                    if (!wasMoved) {
+                        onTap(idx);
+                        return;
+                    }
+
+                    var d = drag;
+                    if (d) updateDrag(e);
+                    drag = null;
+                    pendingPointer = null;
+                    if (dragFrame) {
+                        cancelAnimationFrame(dragFrame);
+                        dragFrame = 0;
+                    }
+                    if (!d) return;
+                    setTargetHighlight(-1);
+                    d.el.classList.remove("is-drag");
+                    var body = d.el.firstChild;
+                    if (body) body.style.transform = "";
+
+                    var p = localPoint(e);
+                    var target = hitTube(p.x, p.y);
+
+                    if (target >= 0 && target !== d.from && canMove(state.tubes, d.from, target)) {
+                        d.el.style.transition = "";
+                        d.el.style.zIndex = "";
+                        tryMove(d.from, target, { x: d.cx, y: d.cy });
+                    } else {
+                        var home = slotPos(d.from, state.tubes[d.from].length - 1);
+                        var homeLift = state.selected ? Math.min(LIFT_MAX, geo.jh * 0.42) : 0;
+                        d.el.style.transition = "transform .3s cubic-bezier(.22,1.35,.36,1)";
+                        d.el.style.transform = "translate3d(" + home.x.toFixed(2) + "px," + (home.y - homeLift).toFixed(2) + "px,0)";
+                        if (target >= 0 && target !== d.from) {
+                            invalidMove(target);
+                        } else {
+                            sfx.soft();
+                        }
+                        setTimeout(function () {
+                            if (!d.el.isConnected || d.el.style.transition === "none" || (drag && drag.el === d.el)) return;
+                            d.el.style.transition = "";
+                            var slot = state.tubes[d.from].findIndex(function (jelly) { return jelly.el === d.el; });
+                            if (slot >= 0) positionJelly(d.el, d.from, slot, state.selected && state.selected.el === d.el);
+                        }, 310);
+                    }
+                }
+
+                function onTap(idx) {
+                    if (idx < 0) return;
+                    var sel = state.selected;
+                    if (!sel) {
+                        if (state.tubes[idx] && state.tubes[idx].length) selectTube(idx);
+                        return;
+                    }
+                    if (sel.tube === idx) {
+                        clearSelection();
+                        sfx.soft();
+                        return;
+                    }
+                    tryMove(sel.tube, idx);
+                }
+
+                /* ---------- 提示 ---------- */
+                function stopHint() {
+                    clearTimeout(state.hintTimer);
+                    state.hintTimer = 0;
+                    state.hintStep = null;
+                    var jl = els.jellyLayer.querySelectorAll(".jelly.is-hint");
+                    for (var i = 0; i < jl.length; i++) jl[i].classList.remove("is-hint");
+                    var tl = els.tubeLayer.querySelectorAll(".tube.is-hint");
+                    for (var k = 0; k < tl.length; k++) tl[k].classList.remove("is-hint");
+                }
+
+                function buildRecentMap() {
+                    if (!state.initial) return null;
+                    var sim = state.initial.map(function (t) {
+                        return t.slice();
+                    });
+                    var hashes = [gridHash(sim)];
+                    for (var i = 0; i < state.undo.length; i++) {
+                        var u = state.undo[i];
+                        if (!u || u.length !== 2) continue;
+                        sim[u[1]].push(sim[u[0]].pop());
+                        hashes.push(gridHash(sim));
+                    }
+                    var map = {};
+                    var start = Math.max(0, hashes.length - 25);
+                    for (var k = start; k < hashes.length; k++) map[hashes[k]] = 1;
+                    return map;
+                }
+
+                function showHint() {
+                    if (state.autoPlay || state.busy || state.solved || state.spawning) return;
+                    stopHint();
+                    var m = findHint(state.tubes, state.colorCount, state.lastMove, buildRecentMap());
+                    if (!m) {
+                        toast("这一步已经完成啦");
+                        return;
+                    }
+                    var srcTube = state.tubes[m.from];
+                    var j = srcTube[srcTube.length - 1];
+                    var sourceEl = tubeEl(m.from),
+                        targetEl = tubeEl(m.to);
+                    var hintCycles = 0;
+                    function pulseHint(step) {
+                        if (state.hintStep !== pulseHint) return;
+                        if (sourceEl) sourceEl.classList.toggle("is-hint", step === 0);
+                        if (targetEl) targetEl.classList.toggle("is-hint", step === 1);
+                        state.hintTimer = setTimeout(
+                            function () {
+                                if (step === 2 && ++hintCycles >= 3) {
+                                    if (sourceEl) sourceEl.classList.remove("is-hint");
+                                    if (targetEl) targetEl.classList.remove("is-hint");
+                                    state.hintStep = null;
+                                    state.hintTimer = 0;
+                                    return;
+                                }
+                                pulseHint((step + 1) % 3);
+                            },
+                            step === 2 ? 420 : 520,
+                        );
+                    }
+                    state.hintStep = pulseHint;
+                    pulseHint(0);
+                    sfx.hint();
+                    state.hintTimer = setTimeout(stopHint, 2600);
+                }
+
+                /* ---------- HUD ---------- */
+                function updateHUD() {
+                    if (state.mode === "casual") {
+                        els.lvlPrefix.textContent = "休闲模式";
+                        els.lvlNum.style.display = "none";
+                        els.lvlSuffix.textContent = "";
+                        els.lvlTag.textContent = state.colorCount + " 色";
+                        els.lvlTag.style.setProperty("--tint", COLORS[(state.colorCount - 1) % COLORS.length].base);
+                        els.lvlMeta.textContent = "无限随机 · 不计最佳成绩";
+                        els.statBest.textContent = "—";
+                    } else {
+                        var cfg = levelConfig(state.level);
+                        els.lvlPrefix.textContent = "第";
+                        els.lvlNum.style.display = "";
+                        els.lvlNum.textContent = state.level;
+                        els.lvlSuffix.textContent = "关";
+                        els.lvlTag.textContent = cfg.tierName;
+                        els.lvlTag.style.setProperty("--tint", cfg.tint);
+                        els.lvlMeta.textContent = cfg.colors + " 色 · " + cfg.colors * CAP + " 颗果冻";
+                        var best = state.bests[String(state.level)];
+                        els.statBest.textContent = best ? best.moves + " 步 · " + fmt(best.time) : "—";
+                    }
+                    els.statMoves.textContent = state.moves;
+                    els.statTime.textContent = fmt(elapsedNow());
+                    els.btnUndo.disabled = state.undo.length === 0 || state.busy || state.spawning || state.solved;
+                    els.btnHint.disabled = state.solved || state.busy || state.spawning;
+                    els.btnRestart.disabled = state.busy || state.spawning || state.shattering || state.solved;
+                    els.btnShowcase.disabled = state.solved || state.busy || state.spawning || state.aiLoading;
+                    els.btnShowcase.textContent = state.aiLoading ? "加载模型…" : state.autoPlay ? "停止 AI" : "AI 演示";
+                    els.btnShowcase.setAttribute("aria-pressed", state.autoPlay ? "true" : "false");
+                    if (renderedSound !== state.sound) updateSoundIcon();
+                }
+
+                var renderedSound;
+                function updateSoundIcon() {
+                    renderedSound = state.sound;
+                    els.icoSound.innerHTML = state.sound
+                        ? '<path d="M4 9.5h3l4-3.2v11.4l-4-3.2H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.6a7.4 7.4 0 0 1 0 10.8"/>'
+                        : '<path d="M4 9.5h3l4-3.2v11.4l-4-3.2H4z"/><path d="M16 10l4 4"/><path d="M20 10l-4 4"/>';
+                }
+
+                /* ---------- 主题 ---------- */
+                var systemTheme = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+                function updateThemeIcon(eff) {
+                    var dark = eff === "dark";
+                    els.icoTheme.innerHTML = dark
+                        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'
+                        : '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/>';
+                    els.btnTheme.setAttribute("aria-label", dark ? "切换到浅色模式" : "切换到深色模式");
+                    els.btnTheme.setAttribute("aria-pressed", dark ? "true" : "false");
+                }
+                function applyTheme(pref, persist) {
+                    if (pref !== "light" && pref !== "dark") pref = "system";
+                    state.themePref = pref;
+                    var dark = pref === "dark" || (pref === "system" && systemTheme && systemTheme.matches);
+                    var eff = dark ? "dark" : "light";
+                    var root = document.documentElement;
+                    root.setAttribute("data-theme", eff);
+                    root.style.colorScheme = eff;
+                    if (els.themeColor) els.themeColor.setAttribute("content", eff === "dark" ? "#0b1020" : "#eef2ff");
+                    updateThemeIcon(eff);
+                    if (persist) save(false);
+                }
+                if (systemTheme) {
+                    var onSystemTheme = function () {
+                        if (state.themePref === "system") applyTheme("system", false);
+                    };
+                    if (systemTheme.addEventListener) systemTheme.addEventListener("change", onSystemTheme);
+                    else if (systemTheme.addListener) systemTheme.addListener(onSystemTheme);
+                }
+
+                /* ---------- 存档 ---------- */
+                var saveTimer = 0;
+                function serialize() {
+                    return {
+                        v: 1,
+                        sound: state.sound,
+                        theme: state.themePref,
+                        unlocked: state.unlocked,
+                        level: state.level,
+                        mode: state.mode,
+                        casualColors: state.casualColors,
+                        bests: state.bests,
+                        game: {
+                            mode: state.mode,
+                            level: state.level,
+                            colorCount: state.colorCount,
+                            casualColors: state.casualColors,
+                            tubes: serializeTubes(state.tubes),
+                            initial: state.initial,
+                            moves: state.moves,
+                            elapsed: state.runStart ? elapsedNow() : state.elapsedMs,
+                            undo: state.undo,
+                            solved: state.solved,
+                        },
+                    };
+                }
+                function doSave() {
+                    if (!state.tubes.length) return;
+                    try {
+                        localStorage.setItem(SAVE_KEY, JSON.stringify(serialize()));
+                    } catch (e) {}
+                }
+                function save(immediate) {
+                    clearTimeout(saveTimer);
+                    if (immediate) doSave();
+                    else saveTimer = setTimeout(doSave, 350);
+                }
+
+                /* ---------- 存档校验（损坏数据回退） ---------- */
+                function validSavedColors(colors, colorCount, initial) {
+                    if (!Array.isArray(colors) || colors.length !== colorCount + 1) return false;
+                    var counts = [],
+                        i,
+                        k,
+                        c;
+                    for (c = 0; c < colorCount; c++) counts[c] = 0;
+                    var total = 0,
+                        empty = 0;
+                    for (i = 0; i < colors.length; i++) {
+                        var t = colors[i];
+                        if (!Array.isArray(t) || t.length > CAP) return false;
+                        if (!t.length) {
+                            empty++;
+                            continue;
+                        }
+                        if (initial && t.length !== CAP) return false;
+                        for (k = 0; k < t.length; k++) {
+                            c = t[k];
+                            if (!Number.isInteger(c) || c < 0 || c >= colorCount) return false;
+                            counts[c]++;
+                            total++;
+                        }
+                    }
+                    if (initial && empty !== 1) return false;
+                    if (!initial && empty > 1) return false;
+                    if (total !== colorCount * CAP) return false;
+                    for (c = 0; c < colorCount; c++) if (counts[c] !== CAP) return false;
+                    return true;
+                }
+
+                function undoMatches(initial, current, undo, moves) {
+                    if (!Array.isArray(undo) || undo.length !== moves) return false;
+                    var sim = initial.map(function (t) {
+                        return t.slice();
+                    });
+                    for (var i = 0; i < undo.length; i++) {
+                        var u = undo[i];
+                        if (!Array.isArray(u) || u.length !== 2) return false;
+                        var from = u[0],
+                            to = u[1];
+                        if (!Number.isInteger(from) || !Number.isInteger(to)) return false;
+                        if (from < 0 || to < 0 || from >= sim.length || to >= sim.length || from === to) return false;
+                        if (!sim[from].length || sim[to].length >= CAP) return false;
+                        sim[to].push(sim[from].pop());
+                    }
+                    return JSON.stringify(sim) === JSON.stringify(current);
+                }
+
+                function sanitizeBests(raw) {
+                    var out = {};
+                    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+                    Object.keys(raw).forEach(function (key) {
+                        if (!/^\d+$/.test(key)) return;
+                        var lv = parseInt(key, 10);
+                        if (lv < 1 || lv > 99999) return;
+                        var b = raw[key];
+                        if (!b || typeof b !== "object") return;
+                        var moves = Number(b.moves),
+                            time = Number(b.time);
+                        if (!isFinite(moves) || moves < 0 || moves > 1000000) return;
+                        if (!isFinite(time) || time < 0 || time > 1e10) return;
+                        out[String(lv)] = { moves: Math.floor(moves), time: Math.floor(time) };
+                    });
+                    return out;
+                }
+
+                function loadSave() {
+                    try {
+                        var raw = localStorage.getItem(SAVE_KEY);
+                        if (!raw) return null;
+                        var d = JSON.parse(raw);
+                        if (!d || d.v !== 1) return null;
+                        return d;
+                    } catch (e) {
+                        return null;
+                    }
+                }
+
+                /* ---------- 新局 ---------- */
+                async function runSearch(search, isCurrent) {
+                    var result = search.next();
+                    while (!result.done) {
+                        await new Promise(function (resolve) { setTimeout(resolve, 0); });
+                        if (!isCurrent()) return null;
+                        result = search.next();
+                    }
+                    return result.value;
+                }
+
+                var generationJob = null;
+                function generateInBackground(colors) {
+                    if (location.protocol === "file:") return Promise.resolve(null);
+                    return new Promise(function (resolve) {
+                        var worker;
+                        try {
+                            worker = new Worker("assets/jelly_sort_worker.js");
+                        } catch (error) {
+                            resolve(null);
+                            return;
+                        }
+                        function finish(board) {
+                            worker.terminate();
+                            resolve(board);
+                        }
+                        generationJob = function () { finish(null); };
+                        worker.onmessage = function (event) { finish(event.data); };
+                        worker.onerror = function (event) {
+                            event.preventDefault();
+                            finish(null);
+                        };
+                        worker.postMessage({ type: "generate", colors: colors });
+                    });
+                }
+
+                var generationEpoch = 0;
+                async function startGame(opts) {
+                    var epoch = ++generationEpoch;
+                    if (generationJob) generationJob();
+                    generationJob = null;
+                    var colorCount = opts.colorCount;
+                    stopAutoPlay();
+                    cancelWinFx();
+                    stopHint();
+                    clearSelection();
+                    clearPressedTube();
+                    clearTargetHighlight();
+                    press = null;
+                    drag = null;
+                    pendingPointer = null;
+                    if (dragFrame) cancelAnimationFrame(dragFrame);
+                    dragFrame = 0;
+                    state.spawning = true;
+                    spawnToken++;
+                    clearTimeout(spawnTimer);
+                    updateHUD();
+                    var colors = await generateInBackground(colorCount);
+                    if (epoch !== generationEpoch) return;
+                    generationJob = null;
+                    var tubes;
+                    if (colors) {
+                        tubes = deserializeTubes(colors);
+                    } else {
+                        // Local files and browsers without workers yield between search batches.
+                        tubes = await runSearch(generation.gameSearch(colorCount, true), function () {
+                            return epoch === generationEpoch;
+                        });
+                        if (epoch !== generationEpoch) return;
+                    }
+                    state.mode = opts.mode;
+                    state.level = opts.level || state.level;
+                    state.casualColors = opts.casualColors || state.casualColors;
+                    state.colorCount = colorCount;
+                    state.tubes = tubes;
+                    uiRulesEnv.reset({ colorCount: colorCount, capacity: CAP, tubes: serializeTubes(tubes) });
+                    state.initial = serializeTubes(tubes);
+                    state.moves = 0;
+                    state.elapsedMs = 0;
+                    state.runStart = 0;
+                    state.undo = [];
+                    state.selected = null;
+                    state.lastMove = null;
+                    state.busy = false;
+                    state.solved = false;
+                    state.lastWinRecord = false;
+                    stopHint();
+                    buildBoard();
+                    playSpawn();
+                    updateHUD();
+                    save(true);
+                }
+
+                function startLevel(level) {
+                    var cfg = levelConfig(level);
+                    return startGame({ mode: "level", level: level, colorCount: cfg.colors });
+                }
+
+                function startCasual(colors) {
+                    state.casualColors = colors;
+                    return startGame({ mode: "casual", colorCount: colors, casualColors: colors });
+                }
+
+                function restart() {
+                    if (state.busy || state.spawning || state.shattering || state.solved) return;
+                    stopAutoPlay();
+                    cancelWinFx();
+                    state.tubes = deserializeTubes(state.initial);
+                    uiRulesEnv.reset({ colorCount: state.colorCount, capacity: CAP, tubes: state.initial });
+                    state.moves = 0;
+                    state.elapsedMs = 0;
+                    state.runStart = 0;
+                    state.undo = [];
+                    state.selected = null;
+                    state.lastMove = null;
+                    state.solved = false;
+                    stopHint();
+                    buildBoard();
+                    playSpawn();
+                    updateHUD();
+                    save(true);
+                    sfx.soft();
+                }
+
+                function undo() {
+                    if (state.busy || state.spawning || state.shattering || state.solved || !state.undo.length) return;
+                    stopAutoPlay();
+                    var last = state.undo.pop();
+                    if (state.selected) {
+                        if (state.selected.el) state.selected.el.classList.remove("is-sel");
+                        var selT = tubeEl(state.selected.tube);
+                        if (selT) selT.classList.remove("is-selected");
+                    }
+                    state.selected = null;
+                    stopHint();
+                    applyMove(state.tubes, last[1], last[0]);
+                    uiRulesEnv.reset({ colorCount: state.colorCount, capacity: CAP, tubes: serializeTubes(state.tubes) });
+                    state.moves = Math.max(0, state.moves - 1);
+                    state.lastMove = state.undo.length ? state.undo[state.undo.length - 1] : null;
+                    syncAll();
+                    updateHUD();
+                    save(false);
+                    sfx.move();
+                }
+
+                /* ---------- 通关碎裂 / 新局生成 ---------- */
+                function cancelWinFx() {
+                    fxEpoch++;
+                    shatterToken++;
+                    state.shattering = false;
+                    clearTimeout(winResultTimer);
+                    winResultTimer = 0;
+                    for (var i = 0; i < shatterTimers.length; i++) clearTimeout(shatterTimers[i]);
+                    shatterTimers = [];
+                    var bodies = els.jellyLayer.querySelectorAll(".jelly__body.is-shatter");
+                    for (var b = 0; b < bodies.length; b++) {
+                        bodies[b].classList.remove("is-shatter");
+                        bodies[b].style.removeProperty("--shatter-rot");
+                    }
+                    var shards = els.board.querySelectorAll(".shard");
+                    for (var s = 0; s < shards.length; s++) {
+                        if (shards[s].parentNode) shards[s].parentNode.removeChild(shards[s]);
+                    }
+                    if (els.fx.width) els.fx.width = 0;
+                }
+
+                function spawnShards(ti, k, color) {
+                    if (prefersReduced()) return;
+                    var p = slotPos(ti, k);
+                    var c = COLORS[color % COLORS.length];
+                    for (var i = 0; i < 2; i++) {
+                        var size = 8 + Math.random() * 6;
+                        var sh = document.createElement("i");
+                        sh.className = "shard";
+                        sh.setAttribute("aria-hidden", "true");
+                        sh.style.left = (p.x + (geo.jw - size) / 2 + (Math.random() - 0.5) * geo.jw * 0.62).toFixed(1) + "px";
+                        sh.style.top = (p.y + (geo.jh - size) / 2 + (Math.random() - 0.5) * geo.jh * 0.5).toFixed(1) + "px";
+                        sh.style.width = size.toFixed(1) + "px";
+                        sh.style.height = (size * (0.55 + Math.random() * 0.8)).toFixed(1) + "px";
+                        sh.style.setProperty("--dx", ((Math.random() * 2 - 1) * 52).toFixed(1) + "px");
+                        sh.style.setProperty("--dy", (Math.random() * 58).toFixed(1) + "px");
+                        sh.style.setProperty("--rot", ((Math.random() * 2 - 1) * 180).toFixed(0) + "deg");
+                        sh.style.setProperty("--sc-light", c.light);
+                        sh.style.setProperty("--sc-base", c.base);
+                        sh.style.setProperty("--sc-deep", c.deep);
+                        els.board.appendChild(sh);
+                        setTimeout(
+                            function (node) {
+                                if (node.parentNode) node.parentNode.removeChild(node);
+                            },
+                            440,
+                            sh,
+                        );
+                    }
+                }
+
+                function playShatter(done) {
+                    cancelWinFx();
+                    var token = shatterToken;
+                    sfx.win();
+                    if (prefersReduced()) {
+                        winResultTimer = setTimeout(function () {
+                            if (token !== shatterToken) return;
+                            done();
+                        }, 220);
+                        shatterTimers.push(winResultTimer);
+                        return;
+                    }
+                    state.shattering = true;
+                    var maxDelay = 0;
+                    for (var k = CAP - 1; k >= 0; k--) {
+                        for (var ti = 0; ti < state.tubes.length; ti++) {
+                            var tube = state.tubes[ti];
+                            if (k >= tube.length) continue;
+                            var j = tube[k];
+                            var body = j.el && j.el.firstChild;
+                            if (!body) continue;
+                            var delay = (CAP - 1 - k) * 36 + ti * 4;
+                            if (delay > maxDelay) maxDelay = delay;
+                            (function (body, ti, k, color, delay) {
+                                var timer = setTimeout(function () {
+                                    if (token !== shatterToken) return;
+                                    body.style.setProperty("--shatter-rot", ((Math.random() * 2 - 1) * 14).toFixed(1) + "deg");
+                                    body.classList.add("is-shatter");
+                                    spawnShards(ti, k, color);
+                                }, delay);
+                                shatterTimers.push(timer);
+                            })(body, ti, k, j.color, delay);
+                        }
+                    }
+                    winResultTimer = setTimeout(function () {
+                        if (token !== shatterToken) return;
+                        state.shattering = false;
+                        shatterTimers = [];
+                        winResultTimer = 0;
+                        done();
+                    }, maxDelay + 900);
+                    shatterTimers.push(winResultTimer);
+                }
+
+                /* ---------- 通关 ---------- */
+                function onWin() {
+                    state.solved = true;
+                    state.elapsedMs = elapsedNow();
+                    state.runStart = 0;
+                    clearSelection();
+                    stopHint();
+                    var record = false;
+                    if (state.mode === "level") {
+                        var key = String(state.level);
+                        var prev = state.bests[key];
+                        var cur = { moves: state.moves, time: state.elapsedMs };
+                        var betterMoves = !prev || cur.moves < prev.moves;
+                        var betterTime = !prev || cur.time < prev.time;
+                        if (!prev) state.bests[key] = cur;
+                        else if (betterMoves || betterTime) {
+                            state.bests[key] = {
+                                moves: Math.min(prev.moves, cur.moves),
+                                time: Math.min(prev.time, cur.time),
+                            };
+                        }
+                        record = betterMoves || betterTime;
+                        if (!state.demoMode && state.level + 1 > state.unlocked) state.unlocked = state.level + 1;
+                    }
+                    stopAutoPlay();
+                    state.lastWinRecord = record;
+                    updateHUD();
+                    save(true);
+                    playShatter(function () {
+                        showResult(false);
+                    });
+                    celebrate();
+                }
+
+                function showResult(restore) {
+                    var casual = state.mode === "casual";
+                    els.resultTitle.textContent = casual ? "完成一局！" : "通关！";
+                    els.resultSub.textContent = casual
+                        ? "休闲模式 · " + state.colorCount + " 色 · 无限随机"
+                        : "第 " + state.level + " 关 · " + levelConfig(state.level).tierName;
+                    els.rMoves.textContent = state.moves;
+                    els.rTime.textContent = fmt(state.elapsedMs);
+                    els.rColors.textContent = state.colorCount;
+                    els.recordWrap.innerHTML = !restore && state.lastWinRecord && !casual ? '<span class="recordBadge">新纪录</span>' : "";
+                    els.btnResultAgain.textContent = casual ? "返回选关" : "再玩一次";
+                    els.btnResultNext.textContent = casual ? "再来一局" : "下一关";
+                    if (!els.resultSheet.hidden) return;
+                    els.resultSheet.hidden = false;
+                }
+
+                /* ---------- 粒子 ---------- */
+                function celebrate() {
+                    if (prefersReduced()) return;
+                    var cv = els.fx;
+                    var ctx = cv.getContext("2d");
+                    if (!ctx) return;
+                    var dpr = Math.min(1.25, window.devicePixelRatio || 1);
+                    var W = window.innerWidth,
+                        H = window.innerHeight;
+                    cv.width = Math.floor(W * dpr);
+                    cv.height = Math.floor(H * dpr);
+                    cv.style.width = W + "px";
+                    cv.style.height = H + "px";
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    var epoch = fxEpoch;
+                    var br = els.board.getBoundingClientRect();
+                    var cx = br.left + br.width / 2;
+                    var cy = br.top + br.height * 0.42;
+                    var parts = [];
+                    for (var i = 0; i < 16; i++) {
+                        var a = Math.random() * Math.PI * 2;
+                        var sp = 70 + Math.random() * 290;
+                        parts.push({
+                            x: cx,
+                            y: cy,
+                            vx: Math.cos(a) * sp,
+                            vy: Math.sin(a) * sp - 90,
+                            r: 2 + Math.random() * 4.6,
+                            c: COLORS[Math.floor(Math.random() * state.colorCount)].base,
+                            life: 0,
+                            ttl: 760 + Math.random() * 560,
+                        });
+                    }
+                    var ringLife = 0,
+                        ringTtl = 520,
+                        ringMax = Math.max(br.width, br.height) * 0.52;
+                    var t0 = performance.now();
+                    var last = t0;
+                    function frame(t) {
+                        if (epoch !== fxEpoch) return;
+                        var dt = Math.min(50, t - last);
+                        last = t;
+                        ctx.clearRect(0, 0, W, H);
+                        if (ringLife < ringTtl) {
+                            ringLife += dt;
+                            var rp = Math.min(1, ringLife / ringTtl);
+                            ctx.globalAlpha = (1 - rp) * 0.28;
+                            ctx.strokeStyle = "#aebaff";
+                            ctx.lineWidth = 2.5;
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, 10 + ringMax * rp, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                        var alive = 0;
+                        for (var k = 0; k < parts.length; k++) {
+                            var p = parts[k];
+                            p.life += dt;
+                            if (p.life > p.ttl) continue;
+                            alive++;
+                            p.vy += (320 * dt) / 1000;
+                            p.x += (p.vx * dt) / 1000;
+                            p.y += (p.vy * dt) / 1000;
+                            p.vx *= 0.996;
+                            p.vy *= 0.996;
+                            var kk = 1 - p.life / p.ttl;
+                            ctx.globalAlpha = Math.max(0, kk);
+                            ctx.fillStyle = p.c;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.r * (0.55 + kk * 0.7), 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.globalAlpha = 1;
+                        if (alive || ringLife < ringTtl) requestAnimationFrame(frame);
+                        else cv.width = 0;
+                    }
+                    requestAnimationFrame(frame);
+                }
+
+                /* ---------- 选关面板 ---------- */
+                function renderLevelGrid() {
+                    var html = "";
+                    var maxShow = LEVEL_COUNT;
+                    for (var lv = 1; lv <= maxShow; lv++) {
+                        var cfg = levelConfig(lv);
+                        var locked = lv > state.unlocked;
+                        var current = state.mode === "level" && lv === state.level;
+                        html +=
+                            '<button class="lvlBtn' +
+                            (locked ? " is-locked" : "") +
+                            (current ? " is-current" : "") +
+                            '" data-lv="' +
+                            lv +
+                            '"' +
+                            (locked ? " disabled" : "") +
+                            ">" +
+                            "<span>" +
+                            lv +
+                            "</span><i>" +
+                            cfg.tierName +
+                            "</i>" +
+                            (!locked && state.bests[String(lv)] ? '<span class="dot"></span>' : "") +
+                            "</button>";
+                    }
+                    els.levelGrid.innerHTML = html;
+                    var endlessCur = state.level > LEVEL_COUNT ? state.level : state.unlocked;
+                    els.endlessHint.textContent =
+                        state.unlocked > LEVEL_COUNT ? "无尽模式进行中 · 当前第 " + endlessCur + " 关" : "第 22 关起进入无尽专家模式，每关随机 9 色布局。";
+                    if (state.unlocked > LEVEL_COUNT) {
+                        var nextEndless = state.level > LEVEL_COUNT ? state.level : LEVEL_COUNT + 1;
+                        els.endlessStart.hidden = false;
+                        els.endlessStart.textContent = "进入无尽专家 · 第 " + nextEndless + " 关";
+                    } else {
+                        els.endlessStart.hidden = true;
+                    }
+                }
+
+                function openLevels() {
+                    if (state.shattering) return;
+                    if (state.autoPlay || state.aiLoading) stopAutoPlay();
+                    renderLevelGrid();
+                    els.casualVal.textContent = state.casualColors;
+                    els.casualMinus.disabled = state.casualColors <= 3;
+                    els.casualPlus.disabled = state.casualColors >= 9;
+                    els.levelsSheet.hidden = false;
+                }
+
+                var demoWorker = null;
+                var demoEpoch = 0;
+
+                function stopAutoPlay() {
+                    demoEpoch++;
+                    if (demoWorker) demoWorker.terminate();
+                    demoWorker = null;
+                    state.aiLoading = false;
+                    state.autoPlay = false;
+                    state.autoPlayFallback = false;
+                    state.autoPlayFallbackPath = null;
+                    state.autoController = null;
+                    state.demoMode = false;
+                    clearTimeout(state.autoPlayTimer);
+                    state.autoPlayTimer = 0;
+                    updateHUD();
+                }
+
+                function aiController(policy) {
+                    if (state.autoController && state.autoControllerPolicy === policy) return state.autoController;
+                    var controller = JellySortInference.createController(policy, state.colorCount, CAP);
+                    state.autoController = controller;
+                    state.autoControllerPolicy = policy;
+                    return controller;
+                }
+
+                async function runAutoPlayStep(steps) {
+                    if (!state.autoPlay || state.solved) return;
+                    if (isSheetOpen()) {
+                        stopAutoPlay();
+                        return;
+                    }
+                    if (steps >= 30000) {
+                        stopAutoPlay();
+                        toast("AI 演示已停止：当前模型未能在步数上限内解出本局");
+                        return;
+                    }
+                    var grid = gridOf(state.tubes);
+                    if (demoWorker) {
+                        demoWorker.postMessage({ type: "step", grid: grid, steps: steps });
+                        return;
+                    }
+                    var policy = aiPolicyFor(state.colorCount);
+                    if (!policy) {
+                        stopAutoPlay();
+                        toast("当前颜色数缺少 AI 模型");
+                        return;
+                    }
+                    var choices = JellySortEnv.rules.legalActions(grid, CAP);
+                    var epoch = demoEpoch;
+                    var picked = await runSearch(aiController(policy).stepSearch(grid, choices), function () {
+                        return epoch === demoEpoch;
+                    });
+                    if (epoch === demoEpoch) applyDemoStep(picked, steps);
+                }
+
+                function applyDemoStep(picked, steps) {
+                    var epoch = demoEpoch;
+                    if (!picked) {
+                        stopAutoPlay();
+                        toast("AI 演示已停止：模型与内置求解器都未能解出本局");
+                        return;
+                    }
+                    if (picked.fallback && !state.autoPlayFallback) {
+                        state.autoPlayFallback = true;
+                        toast("AI 卡住，切换到内置提示求解");
+                    } else if (!picked.fallback && state.autoPlayFallback) {
+                        state.autoPlayFallback = false;
+                    }
+                    tryMove(picked.from, picked.to).then(function () {
+                        if (epoch !== demoEpoch || !state.autoPlay || state.solved) return;
+                        state.autoPlayTimer = setTimeout(
+                            function () {
+                                runAutoPlayStep(steps + 1);
+                            },
+                            state.autoPlayFallback ? 40 : 220,
+                        );
+                    });
+                }
+
+                function aiPolicyFor(colorCount) {
+                    var universal = window.JellySortPolicyUniversal;
+                    if (window.JellySortInference && universal && JellySortInference.compatible(universal, colorCount, CAP, colorCount + 1)) return universal;
+                    if (window.JellySortPolicies && window.JellySortPolicies[colorCount]) return window.JellySortPolicies[colorCount];
+                    if (window.JellySortPolicy && window.JellySortPolicy.colorCount === colorCount) return window.JellySortPolicy;
+                    return null;
+                }
+
+                function aiPolicyAvailable(colorCount) {
+                    var policy = aiPolicyFor(colorCount);
+                    return !!(window.JellySortInference && policy && JellySortInference.compatible(policy, colorCount, CAP, colorCount + 1));
+                }
+
+                function loadUniversalPolicy() {
+                    if (window.JellySortPolicyUniversal) return Promise.resolve(true);
+                    if (state.universalPolicyPromise) return state.universalPolicyPromise;
+                    state.universalPolicyPromise = new Promise(function (resolve) {
+                        var script = document.createElement("script");
+                        script.src = "assets/policies/jelly_sort_policy_universal.js";
+                        script.async = true;
+                        script.onload = function () {
+                            resolve(!!window.JellySortPolicyUniversal);
+                        };
+                        script.onerror = function () {
+                            resolve(false);
+                        };
+                        document.head.appendChild(script);
+                    });
+                    return state.universalPolicyPromise;
+                }
+
+                function loadAiPolicy(colorCount) {
+                    return new Promise(function (resolve) {
+                        if (aiPolicyAvailable(colorCount)) {
+                            resolve(true);
+                            return;
+                        }
+                        loadUniversalPolicy().then(function () {
+                            if (aiPolicyAvailable(colorCount)) {
+                                resolve(true);
+                                return;
+                            }
+                            var script = document.createElement("script");
+                            script.src = "assets/policies/jelly_sort_policy_" + colorCount + ".js";
+                            script.async = true;
+                            script.onload = function () {
+                                resolve(aiPolicyAvailable(colorCount));
+                            };
+                            script.onerror = function () {
+                                resolve(false);
+                            };
+                            document.head.appendChild(script);
+                        });
+                    });
+                }
+
+                function startAutoPlay(worker) {
+                    demoWorker = worker || null;
+                    stopHint();
+                    state.autoPlayFallback = false;
+                    state.autoPlayFallbackPath = null;
+                    state.autoController = null;
+                    state.autoPlay = true;
+                    state.demoMode = true;
+                    updateHUD();
+                    runAutoPlayStep(0);
+                }
+
+                function toggleAutoPlay() {
+                    if (state.autoPlay) {
+                        stopAutoPlay();
+                        return;
+                    }
+                    if (state.busy || state.solved || state.spawning || state.shattering || state.aiLoading) return;
+                    if (!window.JellySortInference) {
+                        toast("AI 推理组件未能加载");
+                        return;
+                    }
+                    var colors = state.colorCount;
+                    var epoch = demoEpoch;
+                    state.aiLoading = true;
+                    updateHUD();
+
+                    function loaded(ok, worker) {
+                        if (epoch !== demoEpoch) return;
+                        state.aiLoading = false;
+                        updateHUD();
+                        if (!ok) {
+                            stopAutoPlay();
+                            toast("没有找到 " + colors + " 色的 AI 模型");
+                            return;
+                        }
+                        if (state.solved || state.busy || state.spawning || isSheetOpen()) {
+                            stopAutoPlay();
+                            return;
+                        }
+                        startAutoPlay(worker);
+                    }
+
+                    if (location.protocol !== "file:") {
+                        try {
+                            demoWorker = new Worker("assets/jelly_sort_worker.js");
+                        } catch (error) {}
+                    }
+                    if (demoWorker) {
+                        var worker = demoWorker;
+                        worker.onmessage = function (event) {
+                            if (worker !== demoWorker) return;
+                            if (event.data.type === "ready") loaded(event.data.ok, worker);
+                            else if (state.autoPlay && !state.solved) applyDemoStep(event.data.move, event.data.steps);
+                        };
+                        worker.onerror = function (event) {
+                            event.preventDefault();
+                            if (worker !== demoWorker) return;
+                            worker.terminate();
+                            demoWorker = null;
+                            loadAiPolicy(colors).then(loaded);
+                        };
+                        worker.postMessage({ type: "load", colors: colors });
+                    } else {
+                        loadAiPolicy(colors).then(loaded);
+                    }
+                }
+
+                function showSheet(el) {
+                    el.hidden = false;
+                }
+                function hideSheet(el) {
+                    el.hidden = true;
+                }
+
+                /* ---------- 事件绑定 ---------- */
+                function finishLanding(event) {
+                    if (event.animationName === "jellyLand") event.target.classList.remove("is-land");
+                }
+                els.jellyLayer.addEventListener("animationend", finishLanding);
+                els.jellyLayer.addEventListener("animationcancel", finishLanding);
+                els.board.addEventListener("pointerdown", onPointerDown, { passive: false });
+                window.addEventListener("pointermove", onPointerMove, { passive: false });
+                window.addEventListener("pointerup", onPointerUp);
+                window.addEventListener("pointercancel", onPointerUp);
+
+                els.btnUndo.addEventListener("click", undo);
+                els.btnHint.addEventListener("click", showHint);
+                els.btnShowcase.addEventListener("click", toggleAutoPlay);
+                els.btnRestart.addEventListener("click", function () {
+                    if (state.busy) return;
+                    restart();
+                    toast("已恢复本关初始布局");
+                });
+
+                els.btnLevels.addEventListener("click", function () {
+                    sfx.unlock();
+                    openLevels();
+                });
+
+                els.btnSound.addEventListener("click", function () {
+                    state.sound = !state.sound;
+                    sfx.setMuted(!state.sound);
+                    if (state.sound) sfx.select();
+                    updateSoundIcon();
+                    save(false);
+                });
+
+                els.btnTheme.addEventListener("click", function () {
+                    var eff = document.documentElement.getAttribute("data-theme");
+                    applyTheme(eff === "dark" ? "light" : "dark", true);
+                });
+
+                document.addEventListener(
+                    "click",
+                    function (e) {
+                        var btn = e.target && e.target.closest ? e.target.closest("button") : null;
+                        if (!btn || btn.disabled) return;
+                        sfx.tap();
+                    },
+                    true,
+                );
+
+                els.levelsSheet.addEventListener("click", function (e) {
+                    if (e.target.closest("[data-close]")) {
+                        hideSheet(els.levelsSheet);
+                        return;
+                    }
+                    var btn = e.target.closest(".lvlBtn");
+                    if (btn && !btn.disabled) {
+                        var lv = parseInt(btn.dataset.lv, 10);
+                        hideSheet(els.levelsSheet);
+                        startLevel(lv);
+                    }
+                });
+
+                els.endlessStart.addEventListener("click", function () {
+                    hideSheet(els.levelsSheet);
+                    startLevel(state.level > LEVEL_COUNT ? state.level : LEVEL_COUNT + 1);
+                });
+
+                els.casualMinus.addEventListener("click", function () {
+                    state.casualColors = Math.max(3, state.casualColors - 1);
+                    els.casualVal.textContent = state.casualColors;
+                    els.casualMinus.disabled = state.casualColors <= 3;
+                    els.casualPlus.disabled = state.casualColors >= 9;
+                });
+                els.casualPlus.addEventListener("click", function () {
+                    state.casualColors = Math.min(9, state.casualColors + 1);
+                    els.casualVal.textContent = state.casualColors;
+                    els.casualMinus.disabled = state.casualColors <= 3;
+                    els.casualPlus.disabled = state.casualColors >= 9;
+                });
+                els.casualStart.addEventListener("click", function () {
+                    hideSheet(els.levelsSheet);
+                    startCasual(state.casualColors);
+                });
+
+                els.btnResultNext.addEventListener("click", function () {
+                    hideSheet(els.resultSheet);
+                    if (state.mode === "casual") startCasual(state.colorCount);
+                    else {
+                        var nxt = state.level + 1;
+                        if (nxt > state.unlocked) state.unlocked = nxt;
+                        startLevel(nxt);
+                    }
+                });
+                els.btnResultAgain.addEventListener("click", function () {
+                    hideSheet(els.resultSheet);
+                    if (state.mode === "casual") openLevels();
+                    else startLevel(state.level);
+                });
+
+                document.addEventListener("visibilitychange", function () {
+                    if (document.hidden) {
+                        clearTimeout(clockTimer);
+                        clockTimer = 0;
+                        save(true);
+                    } else {
+                        updateClock();
+                        scheduleClock();
+                    }
+                });
+                window.addEventListener("pagehide", function () {
+                    save(true);
+                });
+                window.addEventListener("beforeunload", function () {
+                    save(true);
+                });
+
+                var ro = null;
+                if (typeof ResizeObserver !== "undefined") {
+                    ro = new ResizeObserver(function () {
+                        scheduleLayout();
+                    });
+                    ro.observe(els.board);
+                }
+                window.addEventListener("resize", scheduleLayout);
+                window.addEventListener("orientationchange", function () {
+                    setTimeout(function () {
+                        layout();
+                    }, 250);
+                });
+
+                /* ---------- 启动 ---------- */
+                function boot() {
+                    var saved = loadSave();
+                    var savedTheme = saved && (saved.theme === "light" || saved.theme === "dark" || saved.theme === "system") ? saved.theme : "system";
+                    state.themePref = savedTheme;
+                    applyTheme(savedTheme, false);
+                    if (saved) {
+                        state.sound = saved.sound !== false;
+                        state.unlocked = Math.min(99999, Math.max(1, Math.floor(Number(saved.unlocked) || 1)));
+                        state.bests = sanitizeBests(saved.bests);
+                        state.mode = saved.mode === "casual" ? "casual" : "level";
+                        state.level = Math.max(1, Math.floor(Number(saved.level) || 1));
+                        var savedCasual = Math.floor(Number(saved.casualColors));
+                        state.casualColors = savedCasual >= 3 && savedCasual <= 9 ? savedCasual : 3;
+                        if (state.level > state.unlocked) state.level = state.unlocked;
+                        sfx.setMuted(!state.sound);
+
+                        var g = saved.game;
+                        var cc = g ? Math.floor(Number(g.colorCount)) : 0;
+                        var gm = g && g.mode === "casual" ? "casual" : "level";
+                        var glv = g ? Math.max(1, Math.floor(Number(g.level) || state.level)) : 0;
+                        var moves = g ? Math.max(0, Math.floor(Number(g.moves) || 0)) : 0;
+                        var undo = g && Array.isArray(g.undo) ? g.undo : [];
+                        var gameOk =
+                            !!g &&
+                            cc >= 3 &&
+                            cc <= 9 &&
+                            validSavedColors(g.tubes, cc, false) &&
+                            validSavedColors(g.initial, cc, true) &&
+                            undoMatches(g.initial, g.tubes, undo, moves) &&
+                            glv <= state.unlocked &&
+                            (gm === "casual" || (glv <= LEVEL_COUNT ? levelConfig(glv).colors === cc : glv >= LEVEL_COUNT + 1 && cc === 9));
+
+                        if (gameOk) {
+                            state.mode = gm;
+                            state.level = glv;
+                            state.colorCount = cc;
+                            state.casualColors = gm === "casual" ? cc : state.casualColors;
+                            state.tubes = deserializeTubes(g.tubes);
+                            uiRulesEnv.reset({ colorCount: cc, capacity: CAP, tubes: g.tubes });
+                            state.initial = g.initial;
+                            state.moves = moves;
+                            state.elapsedMs = Math.max(0, Math.floor(Number(g.elapsed) || 0));
+                            state.undo = undo;
+                            state.lastMove = undo.length ? undo[undo.length - 1] : null;
+                            state.solved = !!g.solved && isSolved(state.tubes, cc);
+                            state.runStart = 0;
+                            buildBoard();
+                            updateHUD();
+                            if (state.solved)
+                                setTimeout(function () {
+                                    if (state.solved) showResult(true);
+                                }, 320);
+                            else if (state.moves > 0) toast("已恢复上次进度");
+                            return;
+                        }
+                        // 存档元数据可用但局面损坏：按已保存的关卡重新开局
+                        startGame({
+                            mode: state.mode,
+                            level: state.level,
+                            colorCount: state.mode === "casual" ? state.casualColors : levelConfig(state.level).colors,
+                        });
+                        return;
+                    }
+                    startLevel(1);
+                }
+
+                /* ---------- 自检 ---------- */
+                function selfTest(count) {
+                    count = Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 200;
+                    var report = [];
+                    var failed = 0;
+                    for (var t = 0; t < TIERS.length; t++) {
+                        var N = TIERS[t].colors;
+                        var bad = 0,
+                            notSolvable = 0;
+                        var t0 = performance.now();
+                        for (var i = 0; i < count; i++) {
+                            var g = generateVerified(N, { attempts: 3, budget: 6000, maxTries: 3 });
+                            var v = validateTubes(g.tubes, N);
+                            if (!v.ok) {
+                                bad++;
+                                if (bad <= 2) console.warn("validate", N, v.errors);
+                            }
+                            if (!g.verified) {
+                                var retry = verifySolvable(g.tubes, N, { attempts: 60, budget: 20000, timeLimit: 2000 });
+                                if (!retry.ok) notSolvable++;
+                            }
+                        }
+                        var ms = performance.now() - t0;
+                        report.push({ colors: N, boards: count, invalid: bad, unverifiedSolvable: notSolvable, ms: Math.round(ms) });
+                        if (bad || notSolvable) failed++;
+                    }
+                    // 规则与提示抽查
+                    var hintBad = 0;
+                    for (var r = 0; r < 40; r++) {
+                        var n2 = 3 + (r % 7);
+                        var tubes = generateTubes(n2);
+                        for (var s = 0; s < 30; s++) {
+                            var h = findHint(tubes, n2);
+                            if (isSolved(tubes, n2)) break;
+                            if (!h || !canMove(tubes, h.from, h.to)) {
+                                hintBad++;
+                                break;
+                            }
+                            var lm = legalMoves(gridOf(tubes));
+                            var pick = lm[Math.floor(Math.random() * lm.length)];
+                            applyMove(tubes, pick[0], pick[1]);
+                        }
+                    }
+                    var out = { ok: failed === 0 && hintBad === 0, invalid: failed, hintBad: hintBad, tiers: report };
+                    if (console.table) console.table(report);
+                    console.log("selfTest", out.ok ? "PASSED" : "FAILED", out);
+                    return out;
+                }
+
+                window.jellySort = {
+                    version: "1.1.0",
+                    selfTest: selfTest,
+                    env: {
+                        reset: function (options) {
+                            return trainingEnv.reset(options);
+                        },
+                        observe: function () {
+                            return trainingEnv.observe();
+                        },
+                        legalActions: function () {
+                            return trainingEnv.legalActions();
+                        },
+                        step: function (action) {
+                            return trainingEnv.step(action);
+                        },
+                        snapshot: function () {
+                            return trainingEnv.snapshot();
+                        },
+                        restore: function (snapshot) {
+                            return trainingEnv.restore(snapshot);
+                        },
+                    },
+                    play: {
+                        move: function (from, to) {
+                            return tryMove(from, to);
+                        },
+                        startAutoPlay: toggleAutoPlay,
+                        stopAutoPlay: stopAutoPlay,
+                        restart: restart,
+                        startLevel: startLevel,
+                        startCasual: startCasual,
+                    },
+                    ai: {
+                        load: loadAiPolicy,
+                        available: aiPolicyAvailable,
+                        policyFor: aiPolicyFor,
+                        universal: function () {
+                            return window.JellySortPolicyUniversal || null;
+                        },
+                    },
+                    policy: (function () {
+                        var p = window.JellySortPolicyUniversal || window.JellySortPolicy;
+                        return p
+                            ? {
+                                  algorithm: p.algorithm,
+                                  universal: !!p.universal,
+                                  colorCount: p.colorCount,
+                                  capacity: p.capacity,
+                                  compatibleWith: aiPolicyAvailable,
+                              }
+                            : null;
+                    })(),
+                    core: {
+                        CAP: CAP,
+                        COLORS: COLORS,
+                        TIERS: TIERS,
+                        LEVEL_COUNT: LEVEL_COUNT,
+                        levelConfig: levelConfig,
+                        canMove: canMove,
+                        isSolved: isSolved,
+                        generateTubes: generateTubes,
+                        validateTubes: validateTubes,
+                        generateVerified: generateVerified,
+                        verifySolvable: verifySolvable,
+                        solveGreedy: solveGreedy,
+                        findHint: findHint,
+                        serializeTubes: serializeTubes,
+                        deserializeTubes: deserializeTubes,
+                    },
+                    debug: function () {
+                        return state;
+                    },
+                };
+
+                boot();
+            })();
+        </script>
+    </body>
+</html>
